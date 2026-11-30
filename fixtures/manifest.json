@@ -1,0 +1,13 @@
+{
+  "note": "SHA-256 of every generated fixture file. Only these files may reach the AI rung (DECISIONS #8). Regenerate with npm run fixtures:generate and commit together.",
+  "files": {
+    "F1/gst-certificate.pdf": "b463e86ead2ae1478c5ca1e4053dd5404c7dc73634db38d738c88bceefbac007",
+    "F1/e-pan.pdf": "de4acc0145f87215647f5125de1aea95477848a999fdfb7e8d0090309f744d8c",
+    "F1/cancelled-cheque.pdf": "9fa8d6ac345bd1bac369132ca5c2ed9e1c39e731d28e33339bc3e74a2d5f7bc4",
+    "F1/submission.json": "b86034cc81f07e578e49533917c858a5ad95a5f0dbc953fa51ce5722b6f382b1",
+    "F2/gst-certificate.pdf": "6fb2f4cf7e9bba35b0fef74581a07d039717392a01be9835ae1397775603ed0a",
+    "F2/e-pan.pdf": "c6b5c7e193bed9b9d28b2fe64c854df8691d09e429cf99f0885056237bc68b93",
+    "F2/cheque-photo.jpg": "ade7228483751f8a92455322e87ec36467860c2d062491e97c52f1ba7e8dacbc",
+    "F2/submission.json": "e1876d994cea879d981f788bc193b34f9a6b41b6dbf87db4eebf93b6ae2f7a34"
+  }
+}

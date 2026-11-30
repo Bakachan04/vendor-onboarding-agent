@@ -3,7 +3,7 @@
 // A job whose function died is reclaimed by the first drain() after its lease expires.
 import { and, eq, sql } from "drizzle-orm";
 import { getDb, rowsOf, type DB } from "@/db/client";
-import { auditLog, checkResults, jobs, runEvents, runs, submissions, tasks } from "@/db/schema";
+import { auditLog, checkResults, documents, jobs, runEvents, runs, submissions, tasks } from "@/db/schema";
 import { STATUS } from "@/lib/status";
 import { STAGES, stageIndex, type StageOutcome } from "./stages";
 
@@ -15,6 +15,7 @@ type ClaimedJob = {
   org_id: string;
   run_id: string;
   stage: string;
+  document_id: string | null;
   attempts: number;
   max_attempts: number;
   budget_ms: number;
@@ -44,7 +45,7 @@ async function withBudget<T>(stage: string, ms: number, fn: (signal: AbortSignal
   }
 }
 
-const RETURNING = sql.raw("RETURNING id, org_id, run_id, stage, attempts, max_attempts, budget_ms, last_error");
+const RETURNING = sql.raw("RETURNING id, org_id, run_id, stage, document_id, attempts, max_attempts, budget_ms, last_error");
 
 /** Jobs whose lease expired on their last allowed attempt: nothing will retry them, so fail the run visibly. */
 async function sweepExhausted(db: DB) {
@@ -135,7 +136,8 @@ async function recordOutcome(
       status: c.status,
       class: c.class ?? null,
       explanation: c.explanation,
-      evidence: { ...(c.evidence ?? {}), title: c.title, stubUntil: c.stubUntil ?? null },
+      // ask / tasks / corrections ride along so the decision stage can rebuild every CheckResult from the table.
+      evidence: { ...(c.evidence ?? {}), title: c.title, stubUntil: c.stubUntil ?? null, ask: c.ask ?? null, tasks: c.tasks ?? null, corrections: c.corrections ?? null },
     };
     await db
       .insert(checkResults)
@@ -147,10 +149,11 @@ async function recordOutcome(
       stage: job.stage,
       jobAttempt: job.attempts,
       kind: "check",
-      payload: { ...c },
+      payload: { ...c, documentId: job.document_id },
     });
   }
 
+  const stage = STAGES[stageIndex(job.stage)];
   const next = STAGES[stageIndex(job.stage) + 1];
   const flagged = outcome.checks.some((c) => c.status === "fail" || c.status === "warn");
   const stubbed = outcome.checks.some((c) => c.status === "stub");
@@ -179,7 +182,7 @@ async function recordOutcome(
       stage: job.stage,
       jobAttempt: job.attempts,
       kind: "stage_end",
-      payload: { status: endStatus, ms, stubbed },
+      payload: { status: endStatus, ms, stubbed, documentId: job.document_id },
     });
     await tx.insert(auditLog).values({
       orgId: job.org_id,
@@ -188,6 +191,16 @@ async function recordOutcome(
       action: "stage_completed",
       detail: { runId: run.id, stage: job.stage, attempt: job.attempts, ms, checks: outcome.checks.length },
     });
+
+    for (const t of outcome.tasks ?? []) {
+      await tx.insert(tasks).values({
+        orgId: job.org_id,
+        submissionId: run.submissionId,
+        kind: t.kind,
+        payload: { ...t.payload, title: t.title, runId: run.id },
+        sourceCheckIds: t.sourceCheckIds,
+      });
+    }
 
     if (outcome.decision) {
       await tx.update(runs).set({ decision: outcome.decision }).where(eq(runs.id, run.id));
@@ -205,11 +218,26 @@ async function recordOutcome(
       });
     }
 
+    // A per-document stage hands over only when its last document finishes. The run row lock serialises
+    // siblings finishing at the same moment, so exactly one of them sees "none left" and enqueues the next stage.
+    if (stage.perDocument) {
+      await tx.execute(sql`SELECT id FROM runs WHERE id = ${run.id} FOR UPDATE`);
+      const [left] = rowsOf<{ n: number }>(
+        await tx.execute(sql`SELECT count(*)::int AS n FROM jobs WHERE run_id = ${run.id} AND stage = ${job.stage} AND status <> 'done'`),
+      );
+      if (left && left.n > 0) return;
+    }
     if (next) {
-      await tx
-        .insert(jobs)
-        .values({ orgId: job.org_id, runId: job.run_id, stage: next.id, budgetMs: next.budgetMs })
-        .onConflictDoNothing();
+      if (next.perDocument) {
+        const docs = await tx
+          .select({ id: documents.id })
+          .from(documents)
+          .where(and(eq(documents.submissionId, run.submissionId), eq(documents.attempt, run.attempt)));
+        for (const d of docs)
+          await tx.insert(jobs).values({ orgId: job.org_id, runId: job.run_id, stage: next.id, documentId: d.id, budgetMs: next.budgetMs }).onConflictDoNothing();
+      } else {
+        await tx.insert(jobs).values({ orgId: job.org_id, runId: job.run_id, stage: next.id, budgetMs: next.budgetMs }).onConflictDoNothing();
+      }
     } else {
       await tx
         .update(runs)
@@ -236,7 +264,7 @@ export async function drain({ deadline }: { deadline: number }): Promise<{ ran?:
       stage: job.stage,
       jobAttempt: job.attempts,
       kind: "stalled",
-      payload: { previousAttempt: job.attempts - 1 },
+      payload: { previousAttempt: job.attempts - 1, documentId: job.document_id },
     });
   }
   await db.insert(runEvents).values({
@@ -245,13 +273,13 @@ export async function drain({ deadline }: { deadline: number }): Promise<{ ran?:
     stage: job.stage,
     jobAttempt: job.attempts,
     kind: "stage_start",
-    payload: { budgetMs: job.budget_ms, attempt: job.attempts, maxAttempts: job.max_attempts },
+    payload: { budgetMs: job.budget_ms, attempt: job.attempts, maxAttempts: job.max_attempts, documentId: job.document_id },
   });
 
   const started = performance.now();
   try {
     const outcome = await withBudget(stage.id, job.budget_ms, (signal) =>
-      stage.run({ db, runId: run.id, submissionId: run.submissionId, orgId: run.orgId, attempt: run.attempt, signal }),
+      stage.run({ db, runId: run.id, submissionId: run.submissionId, orgId: run.orgId, attempt: run.attempt, documentId: job.document_id, signal }),
     );
     await recordOutcome(db, job, run, outcome, Math.round(performance.now() - started));
   } catch (e) {
@@ -270,7 +298,7 @@ export async function drain({ deadline }: { deadline: number }): Promise<{ ran?:
       stage: job.stage,
       jobAttempt: job.attempts,
       kind: "stage_end",
-      payload: { status: "failed", error, ms: Math.round(performance.now() - started), willRetry: res?.status === "queued" },
+      payload: { status: "failed", error, ms: Math.round(performance.now() - started), willRetry: res?.status === "queued", documentId: job.document_id },
     });
     if (res?.status === "failed") await failRun(db, job, error);
   }

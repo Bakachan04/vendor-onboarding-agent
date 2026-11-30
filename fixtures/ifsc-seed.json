@@ -1,0 +1,68 @@
+{
+  "note": "Rows from the Razorpay IFSC dataset v2.0.62 (public domain) for the fixtures and vendor master, so tests run offline.",
+  "rows": [
+    {
+      "ifsc": "CNRB0000850",
+      "bank": "Canara Bank",
+      "branch": "PEENYA, BANGALORE",
+      "city": "BANGALORE URBAN",
+      "state": "KARNATAKA"
+    },
+    {
+      "ifsc": "FDRL0000141",
+      "bank": "Federal Bank",
+      "branch": "ERNAKULAM ZONAL OFFICE",
+      "city": "ERNAKULAM",
+      "state": "KERALA"
+    },
+    {
+      "ifsc": "HDFC0000184",
+      "bank": "HDFC Bank",
+      "branch": "BANGALORE - INDIRA NAGAR",
+      "city": "BANGALORE URBAN",
+      "state": "KARNATAKA"
+    },
+    {
+      "ifsc": "HDFC0001755",
+      "bank": "HDFC Bank",
+      "branch": "HUNDRED FEET ROAD-INDIRA NAGAR",
+      "city": "BANGALORE URBAN",
+      "state": "KARNATAKA"
+    },
+    {
+      "ifsc": "HDFC0004277",
+      "bank": "HDFC Bank",
+      "branch": "MADHAPUR MAIN ROAD",
+      "city": "HYDERABAD",
+      "state": "TELANGANA"
+    },
+    {
+      "ifsc": "ICIC0000011",
+      "bank": "ICICI Bank",
+      "branch": "MUMBAIANDHERI WEST",
+      "city": "GREATER BOMBAY",
+      "state": "MAHARASHTRA"
+    },
+    {
+      "ifsc": "IDIB000B068",
+      "bank": "Indian Bank",
+      "branch": "BESANT NAGAR",
+      "city": "CHENNAI",
+      "state": "TAMIL NADU"
+    },
+    {
+      "ifsc": "PUNB0000710",
+      "bank": "Punjab National Bank",
+      "branch": "NEW DELHI-E BLOCK CONNAUGHT PLACE",
+      "city": "NEW DELHI",
+      "state": "DELHI"
+    },
+    {
+      "ifsc": "SBIN0001110",
+      "bank": "State Bank of India",
+      "branch": "DECCAN GYMKHANA ,PUNE",
+      "city": "PUNE",
+      "state": "MAHARASHTRA"
+    }
+  ]
+}

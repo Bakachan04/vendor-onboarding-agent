@@ -7,6 +7,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { listSubmissions } from "@/lib/intake";
 import { scheduleDrain } from "@/lib/pipeline/schedule";
+import { SampleRunner } from "./samples/sample-runner";
 
 export const maxDuration = 60;
 export const metadata = { title: "Submissions" };
@@ -24,7 +25,7 @@ export default async function SubmissionsPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Submissions</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Every vendor submission and where its run stands. KPIs and the method mix arrive with the checks (Day 5).
+            Every vendor submission and where its run stands. KPIs and the method mix arrive on Day 5.
           </p>
         </div>
         <Link href="/invites" className={buttonVariants()}>
@@ -32,6 +33,8 @@ export default async function SubmissionsPage() {
           Invite a vendor
         </Link>
       </div>
+
+      <SampleRunner />
 
       {rows.length === 0 ? (
         <Empty className="rounded-xl border border-dashed bg-card py-16">

@@ -51,3 +51,6 @@ next-env.d.ts
 .claude/settings.local.json
 .claude/skills/
 .agents/
+
+# downloaded datasets (IFSC release CSV); re-downloaded on demand
+/.cache/

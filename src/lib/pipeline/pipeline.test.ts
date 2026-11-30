@@ -1,107 +1,83 @@
-// Runs the real pipeline on an in-memory Postgres (PGlite): intake → 8 stage jobs → decision,
-// plus the lease/retry behaviour from SPEC.md §12 (stalled, reclaimed, exhausted → automation_failed).
+// Runs the real pipeline on an in-memory Postgres (PGlite): intake → stage jobs (one Extraction job per
+// document) → decision, with the committed F1 fixture, plus the lease/retry behaviour from SPEC.md §12.
 import { beforeAll, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
+import ifscSeed from "../../../fixtures/ifsc-seed.json";
 
 process.env.PGLITE_DIR = "memory";
 process.env.ENCRYPTION_KEY = Buffer.alloc(32, 1).toString("base64");
 process.env.HMAC_KEY = Buffer.alloc(32, 2).toString("base64");
 
 const { getDb } = await import("@/db/client");
-const { checkResults, jobs, runEvents, runs, submissions, tasks } = await import("@/db/schema");
-const { createInvite, createNewVendorSubmission, IntakeError } = await import("@/lib/intake");
+const { checkResults, documents, ifscDirectory, jobs, runEvents, runs, submissions, tasks } = await import("@/db/schema");
+const { createInvite, createNewVendorSubmission, IntakeError, newVendorForm } = await import("@/lib/intake");
+const { FIXTURES, fixtureFiles } = await import("@/lib/fixtures");
 const { drain } = await import("./drain");
-const { STAGES } = await import("./stages");
 const { STATUS } = await import("@/lib/status");
 
-const pdf = Buffer.from("%PDF-1.4\n% test document\n");
-const files = [
-  { slot: "gst_certificate", filename: "gst.pdf", bytes: pdf },
-  { slot: "pan_card", filename: "pan.pdf", bytes: Buffer.from("%PDF-1.4\n% pan\n") },
-  { slot: "bank_proof", filename: "cheque.pdf", bytes: Buffer.from("%PDF-1.4\n% cheque\n") },
-];
-const form = {
-  legal_name: "Acme Packaging Pvt Ltd",
-  trade_name: "",
-  entity_type: "Private Limited" as const,
-  country: "India",
-  address_line: "12 MG Road",
-  city: "Pune",
-  state: "Maharashtra",
-  pincode: "411001",
-  pan: "AAPFU0939F",
-  gstin: "27AAPFU0939F1ZV",
-  not_gst_registered: false,
-  tax_id: "",
-  account_holder: "Acme Packaging Pvt Ltd",
-  account_number: "50200061834471",
-  account_number_confirm: "50200061834471",
-  ifsc: "HDFC0001234",
-  iban: "",
-  swift: "",
-  contact_name: "Priya Menon",
-  contact_email: "priya@example.com",
-  contact_phone: "+91 98000 00000",
-  msme_registered: false,
-  udyam_number: "",
-  note_to_procurement: "",
-  test_data_confirmed: true as const,
-};
+const F1 = FIXTURES.find((f) => f.id === "F1")!;
+const form = newVendorForm.parse(F1.form);
+const files = fixtureFiles("F1");
 
-async function newSubmission() {
-  const { token } = await createInvite({
-    sponsorName: "R. Iyer",
-    sponsorReason: "Packaging for Q1",
-    vendorName: "Acme",
-    contactName: "Priya Menon",
-    contactEmail: "priya@example.com",
-    contactSource: "quote",
-    createdBy: "demo:author",
-  });
-  return { token, ...(await createNewVendorSubmission(token, form, files)) };
+async function newSubmission(f = form, fl = files) {
+  const { token } = await createInvite({ ...F1.invite, createdBy: "test" });
+  return { token, ...(await createNewVendorSubmission(token, f, fl)) };
 }
 
 const later = () => ({ deadline: Date.now() + 55_000 });
+async function drainAll() {
+  const ran: string[] = [];
+  for (let r = await drain(later()); r.ran; r = await drain(later())) ran.push(r.ran);
+  return ran;
+}
 
 beforeAll(async () => {
-  await getDb();
+  const db = await getDb();
+  await db.insert(ifscDirectory).values(ifscSeed.rows).onConflictDoNothing();
 });
 
-describe("pipeline skeleton", () => {
-  it("runs every stage as its own job and ends with an honest no-decision", async () => {
+describe("pipeline", () => {
+  it("F1 runs every stage as a real job and is approved", async () => {
     const { runId, submissionId } = await newSubmission();
-    for (let i = 0; i < STAGES.length; i++) expect((await drain(later())).ran).toBe(STAGES[i].id);
-    expect(await drain(later())).toEqual({});
+    const ran = await drainAll();
+    // 7 single-job stages + one Extraction job per document (3)
+    expect(ran).toEqual(["intake", "document_check", "extraction", "extraction", "extraction", "field_validation", "cross_reference", "master_risk", "decision", "communication"]);
 
     const db = await getDb();
     const [run] = await db.select().from(runs).where(eq(runs.id, runId));
     expect(run.status).toBe("done");
     const [sub] = await db.select().from(submissions).where(eq(submissions.id, submissionId));
-    expect(sub.status).toBe(STATUS.skeleton);
-    expect(JSON.stringify(sub.form)).not.toContain("50200061834471"); // account number never stored in plain text
+    expect(sub.status).toBe(STATUS.approved);
+    expect(sub.isFixture).toBe(true);
+    expect(JSON.stringify(sub.form)).not.toContain(F1.form.account_number as string); // never stored in plain text
 
-    const ends = await db.select().from(runEvents).where(eq(runEvents.runId, runId));
-    expect(ends.filter((e) => e.kind === "stage_end")).toHaveLength(STAGES.length);
-    const stubs = await db.select().from(checkResults).where(eq(checkResults.runId, runId));
-    expect(stubs.some((c) => c.status === "stub")).toBe(true); // unbuilt checks say so
+    // U-IS-1 (cost half): every F1 document is a digital PDF, read from the text layer: zero OCR.
+    const docs = await db.select().from(documents).where(eq(documents.submissionId, submissionId));
+    expect(docs.map((d) => (d.extraction as { method: string }).method)).toEqual(["text_layer", "text_layer", "text_layer"]);
+
+    const results = await db.select().from(checkResults).where(eq(checkResults.runId, runId));
+    const failing = results.filter((c) => c.status === "fail");
+    expect(failing).toEqual([]);
+    const t = await db.select().from(tasks).where(eq(tasks.submissionId, submissionId));
+    expect(t.map((x) => x.kind).sort()).toEqual(["audit", "bank_verification"]);
+  });
+
+  it("editing one value of a sample makes it non-fixture data (U-PII-8)", async () => {
+    const { submissionId } = await newSubmission({ ...form, note_to_procurement: "hello" });
+    const db = await getDb();
+    const [sub] = await db.select().from(submissions).where(eq(submissions.id, submissionId));
+    expect(sub.isFixture).toBe(false);
+    await drainAll();
   });
 
   it("an invite works once", async () => {
     const { token } = await newSubmission();
     await expect(createNewVendorSubmission(token, form, files)).rejects.toBeInstanceOf(IntakeError);
-    while ((await drain(later())).ran); // leave no queued jobs for the next test
+    await drainAll();
   });
 
   it("refuses a file whose bytes aren't PDF/JPG/PNG, whatever its name", async () => {
-    const { token } = await createInvite({
-      sponsorName: "R. Iyer",
-      sponsorReason: "Packaging",
-      vendorName: "Acme",
-      contactName: "P",
-      contactEmail: "p@example.com",
-      contactSource: "quote",
-      createdBy: "demo:author",
-    });
+    const { token } = await createInvite({ ...F1.invite, createdBy: "test" });
     const bad = [...files.slice(1), { slot: "gst_certificate", filename: "gst.pdf", bytes: Buffer.from("<html></html>") }];
     await expect(createNewVendorSubmission(token, form, bad)).rejects.toThrow(/isn't a PDF/);
   });
@@ -111,12 +87,10 @@ describe("pipeline skeleton", () => {
     const db = await getDb();
     // Simulate a platform kill mid-stage: claimed (attempt 1), lease now expired, nothing recorded.
     await db.execute(sql`UPDATE jobs SET status = 'running', attempts = 1, lease_expires_at = now() - interval '1 second' WHERE run_id = ${runId}`);
-    const res = await drain(later());
-    expect(res).toEqual({ ran: "intake", attempt: 2 });
+    expect(await drain(later())).toEqual({ ran: "intake", attempt: 2 });
     const ev = await db.select().from(runEvents).where(eq(runEvents.runId, runId));
     expect(ev.some((e) => e.kind === "stalled")).toBe(true);
-    // finish the run so later tests start clean
-    while ((await drain(later())).ran);
+    await drainAll();
   });
 
   it("after 3 dead attempts the run goes to internal review with an automation_failed task", async () => {
@@ -135,6 +109,6 @@ describe("pipeline skeleton", () => {
   it("claims nothing when the request has less time left than the job's budget", async () => {
     await newSubmission();
     expect(await drain({ deadline: Date.now() + 5_000 })).toEqual({});
-    while ((await drain(later())).ran);
+    await drainAll();
   });
 });

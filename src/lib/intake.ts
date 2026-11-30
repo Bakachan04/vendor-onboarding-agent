@@ -5,6 +5,7 @@ import { getDb, rowsOf } from "@/db/client";
 import { DEMO_ORG_ID } from "@/db/seed";
 import { auditLog, documentBlobs, documents, invites, jobs, ruleSets, runEvents, runs, submissions } from "@/db/schema";
 import { accountHmac, encrypt, newToken, sha256Hex } from "@/lib/crypto";
+import { matchFixture } from "@/lib/fixtures";
 import { STAGES } from "@/lib/pipeline/stages";
 import { STATUS } from "@/lib/status";
 import { MAX_FILE_BYTES, MAX_TOTAL_BYTES, SLOTS, sniffMime, type Slot } from "@/lib/uploads";
@@ -174,6 +175,7 @@ function checkFiles(form: NewVendorForm, files: UploadedFile[]) {
  */
 export async function createNewVendorSubmission(token: string, form: NewVendorForm, files: UploadedFile[]) {
   const checked = checkFiles(form, files);
+  const fixtureId = matchFixture(form as unknown as Record<string, unknown>, checked);
   const db = await getDb();
   const rs = await currentRuleSet(DEMO_ORG_ID);
 
@@ -206,7 +208,7 @@ export async function createNewVendorSubmission(token: string, form: NewVendorFo
         type: "new",
         inviteId: invite.id,
         ruleSetId: rs.id,
-        isFixture: false, // decided by fixtures/manifest.json hashes from Day 3 (DECISIONS #8)
+        isFixture: !!fixtureId, // every file hash in fixtures/manifest.json and every value as committed (DECISIONS #8)
         form: stored,
         status: STATUS.running,
       })
@@ -239,7 +241,7 @@ export async function createNewVendorSubmission(token: string, form: NewVendorFo
       submissionId: sub.id,
       actor: `vendor:${form.contact_email}`,
       action: "submission_received",
-      detail: { inviteId: invite.id, runId: run.id, ruleSetVersion: rs.version, files: checked.map((f) => f.slot) },
+      detail: { inviteId: invite.id, runId: run.id, ruleSetVersion: rs.version, files: checked.map((f) => f.slot), fixture: fixtureId },
     });
     return { submissionId: sub.id, runId: run.id };
   });
@@ -257,6 +259,10 @@ export async function getRunView(runId: string, afterSeq: number) {
     .where(and(eq(runEvents.runId, runId), gt(runEvents.seq, afterSeq)))
     .orderBy(runEvents.seq);
   const jobRows = await db.select().from(jobs).where(eq(jobs.runId, runId));
+  const docRows = await db
+    .select({ id: documents.id, slot: documents.slot, filename: documents.filename, mime: documents.mime })
+    .from(documents)
+    .where(and(eq(documents.submissionId, run.submissionId), eq(documents.attempt, run.attempt)));
   const now = Date.now();
   return {
     now: new Date(now).toISOString(),
@@ -276,9 +282,12 @@ export async function getRunView(runId: string, afterSeq: number) {
       type: sub.type,
       status: sub.status,
       createdAt: sub.createdAt,
+      isFixture: sub.isFixture,
     },
+    documents: docRows,
     jobs: jobRows.map((j) => ({
       stage: j.stage,
+      documentId: j.documentId,
       status: j.status,
       attempts: j.attempts,
       maxAttempts: j.maxAttempts,

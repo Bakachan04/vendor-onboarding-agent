@@ -4,3 +4,5 @@ corpus
 .claude
 *.pdf
 !fixtures/**/*.pdf
+
+.cache

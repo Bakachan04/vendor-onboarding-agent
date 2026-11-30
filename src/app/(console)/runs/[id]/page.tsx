@@ -15,5 +15,5 @@ export default async function RunPage(props: PageProps<"/runs/[id]">) {
   scheduleDrain();
   const view = await getRunView(id, 0);
   if (!view) notFound();
-  return <LiveRun initial={view} stages={STAGES.map((s) => ({ id: s.id, label: s.label }))} />;
+  return <LiveRun initial={view} stages={STAGES.map((s) => ({ id: s.id, label: s.label, perDocument: !!s.perDocument }))} />;
 }

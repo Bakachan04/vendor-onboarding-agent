@@ -1,0 +1,41 @@
+# Rule set v2 (SPEC.md principle 5, §4 "Rule sets", DECISIONS #6). v1 is immutable once approved, so the
+# parameters the Day 3 checks need arrive as a new version. Every v1 value is unchanged; v2 only adds.
+# Parameters only. What a check does, and the class of any RISK or IDENTITY rule, is code.
+version: 2
+reason: "Day 3: parameters for the document, validation, cross-reference and master checks (adds only; v1 values unchanged)"
+params:
+  invite_expiry_days: 14
+  receipt_working_days: 3
+  # Demo org only: not earned via shadow mode (SPEC.md §5). New orgs default to shadow.
+  auto_approve: "on"
+  audit_full_first_n: 50
+  audit_rate: 0.05
+  audit_min_per_week: 2
+  audit_risk_extra_per_week: 1
+  layout_window: 20
+  max_upload_bytes: 4000000
+  # Stage 2
+  classify_min_score: 4
+  bank_letter_max_age_months: 3 # code bound: <= 6
+  ocr_poor_confidence: 60 # below this mean OCR confidence, an unreadable field asks for a clearer copy
+  # Stage 5 name matching (Jaro-Winkler on normalised names)
+  name_match: 0.93 # code bound: >= 0.85
+  name_near: 0.80 # code bound: >= 0.75
+  # Stage 6
+  lookalike_distance: 2 # Levenshtein on the registrable domain; code bound: >= 1
+  free_mail_domains: [gmail.com, googlemail.com, yahoo.com, yahoo.co.in, outlook.com, hotmail.com, live.com, rediffmail.com, icloud.com, aol.com, proton.me, protonmail.com, zoho.com, ymail.com]
+  pressure_phrases:
+    - urgent
+    - urgently
+    - immediately
+    - before the payment run
+    - before this week's payment run
+    - account frozen
+    - account is frozen
+    - account blocked
+    - account is blocked
+    - confidential
+    - don't call
+    - do not call
+    - new account effective today
+    - kindly update before

@@ -14,7 +14,19 @@ function codeSha() {
 
 const nextConfig: NextConfig = {
   env: { CODE_SHA: codeSha() },
-  serverExternalPackages: ["@electric-sql/pglite"],
+  // Native or worker-thread packages run from node_modules, not the bundle: PGlite (local DB), tesseract.js
+  // (spawns a worker script + WASM core), @napi-rs/canvas (native .node binary used to render scanned PDF pages).
+  serverExternalPackages: ["@electric-sql/pglite", "tesseract.js", "tesseract.js-core", "@napi-rs/canvas"],
+  // Files read from disk at runtime, which tracing can't see through dynamic paths: the bundled English OCR model
+  // (no external call, SPEC.md §11), tesseract's worker script and WASM core, and the committed fixtures ("Run a sample").
+  outputFileTracingIncludes: {
+    "/**": [
+      "./node_modules/@tesseract.js-data/eng/4.0.0/**",
+      "./node_modules/tesseract.js/src/**",
+      "./node_modules/tesseract.js-core/**",
+      "./fixtures/**",
+    ],
+  },
   // Tailwind v4 runs as a Turbopack loader in this Next.js template (no PostCSS config).
   turbopack: {
     rules: {

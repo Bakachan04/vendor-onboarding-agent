@@ -1,0 +1,9 @@
+legal_name,entity_type,gstin,pan,state,domain,contact_name,contact_email,contact_phone,ifsc,account_number
+Acme Packaging Pvt Ltd,Private Limited,29AADCA6612H1ZR,AADCA6612H,Karnataka,acmepack.in,Priya Menon,priya.menon@acmepack.in,+91 80 4123 0000,HDFC0001755,50200034114417
+Coastal Logistics Pvt Ltd,Private Limited,27AAGCC2209L1ZO,AAGCC2209L,Maharashtra,coastallogistics.in,Vikram Rao,vikram.rao@coastallogistics.in,+91 22 6655 0101,ICIC0000011,000405112233
+Deccan Steel Fabricators Pvt Ltd,Private Limited,29AAECD5502M1ZH,AAECD5502M,Karnataka,deccansteel.in,Sanjay Kulkarni,accounts@deccansteel.in,+91 80 2839 4400,CNRB0000850,0850201004471
+Sunrise Office Interiors LLP,LLP,27ABPFS8841G1ZK,ABPFS8841G,Maharashtra,sunriseinteriors.co.in,Neha Joshi,neha@sunriseinteriors.co.in,+91 20 2553 7788,SBIN0001110,38891204556
+Vista IT Services Pvt Ltd,Private Limited,36AAFCV3317K1Z6,AAFCV3317K,Telangana,vistaits.in,Kiran Reddy,billing@vistaits.in,+91 40 4455 1200,HDFC0004277,50200077120458
+Malabar Spices Export Pvt Ltd,Private Limited,32AAGCM7720B1ZY,AAGCM7720B,Kerala,malabarspices.in,Thomas Mathew,accounts@malabarspices.in,+91 484 235 6600,FDRL0000141,14120100093312
+Northstar Electricals,Proprietorship,07BJNPG4410C1ZO,BJNPG4410C,Delhi,,Rohit Gupta,northstar.electricals@example.com,+91 98100 00000,PUNB0000710,0710002100068841
+Orbit Courier Services Pvt Ltd,Private Limited,33AAHCO2288E1ZI,AAHCO2288E,Tamil Nadu,orbitcourier.in,Lakshmi Iyer,finance@orbitcourier.in,+91 44 2491 7700,IDIB000B068,6122450981

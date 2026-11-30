@@ -310,3 +310,10 @@ export const ifscDirectory = pgTable("ifsc_directory", {
   city: text("city"),
   state: text("state"),
 });
+
+// Small key/value facts about the deployment, e.g. which IFSC dataset release is loaded.
+export const appMeta = pgTable("app_meta", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});

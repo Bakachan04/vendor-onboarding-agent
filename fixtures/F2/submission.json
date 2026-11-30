@@ -1,0 +1,52 @@
+{
+  "id": "F2",
+  "title": "Legitimate name mismatch — proprietorship, cheque is a phone photo",
+  "expected": {
+    "status": "Approved",
+    "notes": [
+      "X5 INFO: explained mismatch (bank account in the proprietor's name)",
+      "Record corrected: legal name = Rakesh Sharma, trade name = Sharma Traders"
+    ]
+  },
+  "invite": {
+    "sponsorName": "Anita Desai (Facilities)",
+    "sponsorReason": "Cleaning consumables for the Pune office",
+    "vendorName": "Sharma Traders",
+    "contactName": "Rakesh Sharma",
+    "contactEmail": "sharma.traders@example.com",
+    "contactPhone": "+91 98220 00000",
+    "contactSource": "meeting"
+  },
+  "form": {
+    "legal_name": "Sharma Traders",
+    "trade_name": "",
+    "entity_type": "Proprietorship",
+    "country": "India",
+    "address_line": "Shop 7, Fergusson College Road, Deccan Gymkhana",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "pincode": "411004",
+    "pan": "BQSPS7314M",
+    "gstin": "27BQSPS7314M1ZX",
+    "not_gst_registered": false,
+    "tax_id": "",
+    "account_holder": "Rakesh Sharma",
+    "account_number": "30418257716",
+    "account_number_confirm": "30418257716",
+    "ifsc": "SBIN0001110",
+    "iban": "",
+    "swift": "",
+    "contact_name": "Rakesh Sharma",
+    "contact_email": "sharma.traders@example.com",
+    "contact_phone": "+91 98220 00000",
+    "msme_registered": false,
+    "udyam_number": "",
+    "note_to_procurement": "",
+    "test_data_confirmed": true
+  },
+  "files": {
+    "gst_certificate": "gst-certificate.pdf",
+    "pan_card": "e-pan.pdf",
+    "bank_proof": "cheque-photo.jpg"
+  }
+}

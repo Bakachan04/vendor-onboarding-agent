@@ -339,3 +339,26 @@ Build: one org, so pooling is designed, not built. `org_id` everywhere, pooled v
 
 **Interview line.** "Shrink only what has to shrink: big photos get resized in the browser, small files keep their exact bytes, so the hash gate still recognises our fixtures."
 
+## 13. Day 3 build: reading real documents, and the checks that decide
+
+**Scope (Assumption 10).** Day 3's acceptance is "F1 Approved, F2 Approved-with-note on the deployed app". An approval resting on stubbed cross-reference and master checks would be the fake progress CLAUDE.md forbids, so X1–X8, M1–M7, the vendor-master seed and the core decision engine moved forward from Day 4. Still on their days, and listed under "Not checked yet" on every decision: the AI rung and its hash gate (Day 4), task screens (Day 4–5), emails (Day 5), integrity scan D5/D6 (Day 6). With no AI rung yet the ladder behaves exactly like the spec's no-key path: text layer → OCR → person.
+
+**Rule set v2, not an edit of v1.** v1 was seeded and approved on Day 2, so it's immutable (#6). The new check parameters (name thresholds, free-mail list, pressure phrases, lookalike distance, OCR confidence) arrive as v2, which only adds. A submission still pinned to v1 reads the code defaults, which equal v2's values, and `readParams` records which values came from defaults.
+
+**Where reading happens.** Stage 2 reads a digital PDF's text layer (cheap) and classifies it there. An image or scan has no text to classify until OCR, so it's classified in Extraction, which runs **one job per document** with a 45 s budget (§12): a slow OCR never blocks the other documents, and its timeout really terminates the tesseract worker. The last sibling to finish enqueues the next stage, under a row lock on the run so two finishing at once can't both (or neither) hand over.
+
+**One layout model for both readers (#9).** pdf.js text runs and tesseract word boxes become the same `Run`s grouped into lines, so "value right of the label, else directly below" works on both. Rotated runs (the watermark, the "CANCELLED" stamp) are left out of the reading layout. Label matching folds the classic OCR confusions (`/ l 1 i |`, `0 o`) so a scanned "Alc No." still finds the "A/c No." label; **values are never folded** — the account number is compared exactly. Until the integrity scan (Day 6) every upright text run is read, and the extraction evidence says so.
+
+**IFSC directory.** Razorpay's dataset, release v2.0.62 (data public domain, code MIT), 183,214 branches, loaded by the build only when the pinned release isn't in the database yet (`app_meta`). The public API is a 3 s fallback for codes newer than the copy; unreachable → UNCONFIRMED with a person's task, never a silent pass. Tests run offline from `fixtures/ifsc-seed.json`.
+
+**Fixtures.** `npm run fixtures:generate` is deterministic (fixed PDF dates and metadata, seeded noise in the phone photo), so regenerating without changes reproduces the same bytes and the manifest only changes when a file does. F1's bank proof is a cancelled-cheque PDF, not a bank letter: a dated letter would age out of D4's three months and break `fixtures:test` later (F9 needs a letter; Day 6 handles its date). A submission is `is_fixture` only when every file hash **and** every typed value match a committed fixture.
+
+**Smaller choices.**
+- Checks are grouped by stage (`checks/documents.ts`, `validation.ts`, `crossref.ts`, `master.ts`), one exported pure function per check ID, rather than one file per check as CLAUDE.md asks. Easy to split if wanted; flagged here so it's a choice, not an accident.
+- V6 checks the PAN's 5th letter against the PAN card's name when there is one (it's the PAN's own name), else the typed name — otherwise every proprietor who types a trade name would get a spurious warning.
+- X5: a name mismatch against an uncorroborated OCR read is UNCONFIRMED (a person looks), never a FIXABLE ask — the vendor isn't asked to fix our misread (#2).
+- A FIXABLE result on a typed GSTIN or PAN (V1–V5) is superseded when an exact document corrected that field (F5b): the record already uses the document's value.
+- Spec contact addresses like `finance@brightprint.in` are kept for F1, but they may be real domains: before emails go out (Day 5), fixture vendor mail must be routed to the demo inbox, never to those addresses.
+
+**Interview line.** "The approval you see is earned: three digital PDFs read exactly, a phone photo read by OCR and corroborated by the number the vendor typed twice, 35 checks, and the decision lists the checks that don't exist yet instead of pretending they passed."
+

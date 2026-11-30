@@ -1,0 +1,105 @@
+[
+  {
+    "id": "F1",
+    "title": "Happy path — clean digital PDFs",
+    "expected": {
+      "status": "Approved",
+      "notes": [
+        "Every document is a digital PDF: read from the text layer, zero OCR jobs."
+      ]
+    },
+    "invite": {
+      "sponsorName": "Ravi Iyer (Marketing)",
+      "sponsorReason": "Printed brochures and event collateral for FY27",
+      "vendorName": "Bright Print Solutions Pvt Ltd",
+      "contactName": "Meera Krishnan",
+      "contactEmail": "finance@brightprint.in",
+      "contactPhone": "+91 80 4090 1122",
+      "contactSource": "quote"
+    },
+    "form": {
+      "legal_name": "Bright Print Solutions Pvt Ltd",
+      "trade_name": "Bright Print",
+      "entity_type": "Private Limited",
+      "country": "India",
+      "address_line": "No. 42, 100 Feet Road, Indiranagar",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "pincode": "560038",
+      "pan": "AAJCB4821K",
+      "gstin": "29AAJCB4821K1ZE",
+      "not_gst_registered": false,
+      "tax_id": "",
+      "account_holder": "Bright Print Solutions Private Limited",
+      "account_number": "50100248813927",
+      "account_number_confirm": "50100248813927",
+      "ifsc": "HDFC0000184",
+      "iban": "",
+      "swift": "",
+      "contact_name": "Meera Krishnan",
+      "contact_email": "finance@brightprint.in",
+      "contact_phone": "+91 80 4090 1122",
+      "msme_registered": false,
+      "udyam_number": "",
+      "note_to_procurement": "",
+      "test_data_confirmed": true
+    },
+    "files": {
+      "gst_certificate": "gst-certificate.pdf",
+      "pan_card": "e-pan.pdf",
+      "bank_proof": "cancelled-cheque.pdf"
+    }
+  },
+  {
+    "id": "F2",
+    "title": "Legitimate name mismatch — proprietorship, cheque is a phone photo",
+    "expected": {
+      "status": "Approved",
+      "notes": [
+        "X5 INFO: explained mismatch (bank account in the proprietor's name)",
+        "Record corrected: legal name = Rakesh Sharma, trade name = Sharma Traders"
+      ]
+    },
+    "invite": {
+      "sponsorName": "Anita Desai (Facilities)",
+      "sponsorReason": "Cleaning consumables for the Pune office",
+      "vendorName": "Sharma Traders",
+      "contactName": "Rakesh Sharma",
+      "contactEmail": "sharma.traders@example.com",
+      "contactPhone": "+91 98220 00000",
+      "contactSource": "meeting"
+    },
+    "form": {
+      "legal_name": "Sharma Traders",
+      "trade_name": "",
+      "entity_type": "Proprietorship",
+      "country": "India",
+      "address_line": "Shop 7, Fergusson College Road, Deccan Gymkhana",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "pincode": "411004",
+      "pan": "BQSPS7314M",
+      "gstin": "27BQSPS7314M1ZX",
+      "not_gst_registered": false,
+      "tax_id": "",
+      "account_holder": "Rakesh Sharma",
+      "account_number": "30418257716",
+      "account_number_confirm": "30418257716",
+      "ifsc": "SBIN0001110",
+      "iban": "",
+      "swift": "",
+      "contact_name": "Rakesh Sharma",
+      "contact_email": "sharma.traders@example.com",
+      "contact_phone": "+91 98220 00000",
+      "msme_registered": false,
+      "udyam_number": "",
+      "note_to_procurement": "",
+      "test_data_confirmed": true
+    },
+    "files": {
+      "gst_certificate": "gst-certificate.pdf",
+      "pan_card": "e-pan.pdf",
+      "bank_proof": "cheque-photo.jpg"
+    }
+  }
+]
