@@ -360,5 +360,7 @@ Build: one org, so pooling is designed, not built. `org_id` everywhere, pooled v
 - A FIXABLE result on a typed GSTIN or PAN (V1–V5) is superseded when an exact document corrected that field (F5b): the record already uses the document's value.
 - Spec contact addresses like `finance@brightprint.in` are kept for F1, but they may be real domains: before emails go out (Day 5), fixture vendor mail must be routed to the demo inbox, never to those addresses.
 
+- **First deploy of OCR failed, and the failure path worked.** tesseract.js spawns its worker by file path, so Vercel's output tracing didn't ship the worker's own dependencies (`bmp-js`, `zlibjs`, …); the worker crashed with MODULE_NOT_FOUND. Nothing hung: the 45 s budget stopped the job, two retries failed the same way, and F2 landed in **Pending — internal review** with an `automation_failed` task naming the error (§12 point 5), visible on the live run. Fix: list those packages in `outputFileTracingIncludes`. Lesson for Day 6's checks: anything spawned by path needs its dependency tree traced by hand, and the deployed app, not just `next build`, is the test.
+
 **Interview line.** "The approval you see is earned: three digital PDFs read exactly, a phone photo read by OCR and corroborated by the number the vendor typed twice, 35 checks, and the decision lists the checks that don't exist yet instead of pretending they passed."
 
