@@ -24,6 +24,8 @@ const nextConfig: NextConfig = {
       "./node_modules/@tesseract.js-data/eng/4.0.0/**",
       "./node_modules/tesseract.js/src/**",
       "./node_modules/tesseract.js-core/**",
+      // The worker script is spawned by path, so tracing can't see what it requires: list its dependencies.
+      "./node_modules/{bmp-js,idb-keyval,is-url,node-fetch,whatwg-url,tr46,webidl-conversions,regenerator-runtime,wasm-feature-detect,zlibjs}/**",
       "./fixtures/**",
     ],
   },
