@@ -73,7 +73,7 @@ export function decide(input: DecisionInput): Decision {
     return {
       ...base,
       status: STATUS.rejected,
-      summary: `Rejected: the documents disagree about who this vendor is (${identity.map((c) => c.checkId).join(", ")}). ${identity[0].explanation}`,
+      summary: `Rejected: the documents disagree about who this vendor is (${identity.map((c) => `${c.checkId}, ${c.title.toLowerCase()}`).join("; ")}). ${identity[0].explanation}`,
       nextAction: "A procurement user confirms the rejection with one click before the vendor is told (the notice is held until then).",
       reasons: identity.map(reasonOf),
       tasks: [{ kind: "signoff", title: "Confirm rejection before the vendor is notified", payload: { outcome: "rejected" }, sourceCheckIds: identity.map((c) => c.checkId) }],

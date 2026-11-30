@@ -44,7 +44,7 @@ export function X1(ctx: CheckContext): CheckResult {
       status: "fail",
       class: "IDENTITY",
       title: t,
-      explanation: `The documents disagree about who this vendor is: the GST certificate is registered under PAN ${embedded}, the PAN card is ${p.value}. Both values are ${gs.why.split(" (")[0]}/${ps.why.split(" (")[0]}, so this isn't a misread.`,
+      explanation: `The GST certificate is registered under PAN ${embedded}, but the PAN card is ${p.value}. Certificate: ${gs.why}; PAN card: ${ps.why} — so this isn't a misread.`,
       evidence: ev,
     };
   return {
