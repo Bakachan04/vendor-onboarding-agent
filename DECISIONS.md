@@ -318,6 +318,7 @@ Build: one org, so pooling is designed, not built. `org_id` everywhere, pooled v
 
 **Choices made while writing it up.**
 - `CODE_SHA` comes from Vercel's commit SHA, else local `git HEAD`, else the literal "uncommitted", shown in full so a decision never claims a version it can't name.
+- Deploys come from GitHub, not the CLI: the project is connected to a private repo and every push to `main` deploys production. A CLI deploy uploads the folder without `.git`, so the build couldn't read the commit and every run would be recorded as "uncommitted"; a Git deploy always sets `VERCEL_GIT_COMMIT_SHA`.
 - Next.js 16 renamed middleware to `proxy.ts` (Node runtime); the gate lives there.
 - The passcode attempt limit is per server instance, a speed bump only; a shared limiter is in the Day 6 security pass.
 - Elapsed times in the live view use the server's clock (offset applied on the client), so client clock skew can't distort them.
