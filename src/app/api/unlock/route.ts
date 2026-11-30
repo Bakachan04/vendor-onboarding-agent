@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { safeEqual } from "@/lib/crypto";
-import { PASS_COOKIE, passcodeConfigured, sessionValue } from "@/lib/passcode";
+import { NOT_CONFIGURED, PASS_COOKIE, passcodeConfigured, sessionValue } from "@/lib/passcode";
 
 // Per-instance attempt limit: a speed bump, not a guarantee (a shared limiter is in the Day 6 security pass).
 const attempts = new Map<string, { n: number; reset: number }>();
@@ -8,7 +8,11 @@ const LIMIT = 10;
 const WINDOW_MS = 10 * 60_000;
 
 export async function POST(req: Request) {
-  if (!passcodeConfigured()) return NextResponse.json({ ok: true });
+  if (!passcodeConfigured()) {
+    // Same rule as the proxy: open locally, closed on Vercel (never report success for a gate that isn't set up).
+    if (process.env.VERCEL) return NextResponse.json({ error: NOT_CONFIGURED }, { status: 503 });
+    return NextResponse.json({ ok: true });
+  }
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   const now = Date.now();
   const a = attempts.get(ip);

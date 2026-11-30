@@ -4,7 +4,7 @@
 //   - /api/cron/drain: checks Authorization: Bearer CRON_SECRET itself.
 // With no DEMO_PASSCODE set: open locally, closed on Vercel (fail closed, never silently public).
 import { NextResponse, type NextRequest } from "next/server";
-import { PASS_COOKIE, passcodeConfigured, sessionValue } from "@/lib/passcode";
+import { NOT_CONFIGURED, PASS_COOKIE, passcodeConfigured, sessionValue } from "@/lib/passcode";
 import { safeEqual } from "@/lib/crypto";
 
 const OPEN = [/^\/unlock$/, /^\/api\/unlock$/, /^\/onboard\/[A-Za-z0-9_-]+$/, /^\/api\/submissions$/, /^\/api\/cron\/drain$/];
@@ -14,7 +14,7 @@ export function proxy(req: NextRequest) {
   if (OPEN.some((r) => r.test(pathname))) return NextResponse.next();
 
   if (!passcodeConfigured()) {
-    if (process.env.VERCEL) return new NextResponse("DEMO_PASSCODE is not configured.", { status: 503 });
+    if (process.env.VERCEL) return new NextResponse(NOT_CONFIGURED, { status: 503 });
     return NextResponse.next();
   }
 

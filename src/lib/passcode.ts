@@ -3,9 +3,10 @@
 import { createHmac } from "node:crypto";
 
 export const PASS_COOKIE = "vo_pass";
+export const NOT_CONFIGURED = "DEMO_PASSCODE is not set for this deployment. Set it in Vercel and redeploy.";
 
 export function passcodeConfigured() {
-  return !!process.env.DEMO_PASSCODE;
+  return !!process.env.DEMO_PASSCODE?.trim();
 }
 
 export function sessionValue(): string {
