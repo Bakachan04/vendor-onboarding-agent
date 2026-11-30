@@ -1,0 +1,16 @@
+# Rule set v1 — the starting version and the schema (SPEC.md principle 5, §4 "Rule sets", DECISIONS #6).
+# Parameters only. What a check does, and the class of any RISK or IDENTITY rule, is code.
+# Day 2: only the parameters the skeleton uses. Later days add each check's parameters as they're built.
+version: 1
+reason: "Initial rule set (seeded)"
+params:
+  invite_expiry_days: 14
+  receipt_working_days: 3
+  # Demo org only: not earned via shadow mode (SPEC.md §5). New orgs default to shadow.
+  auto_approve: "on"
+  audit_full_first_n: 50
+  audit_rate: 0.05
+  audit_min_per_week: 2
+  audit_risk_extra_per_week: 1
+  layout_window: 20
+  max_upload_bytes: 4000000

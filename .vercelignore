@@ -1,0 +1,6 @@
+corpus
+.pglite
+.agents
+.claude
+*.pdf
+!fixtures/**/*.pdf
