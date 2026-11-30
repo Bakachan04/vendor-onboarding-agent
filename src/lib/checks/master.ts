@@ -22,7 +22,9 @@ export function M1(ctx: CheckContext, rec: TypedForm): CheckResult {
 /** M2: any account in the submission (typed or read from a proof) already belongs to a different vendor. */
 export function M2(ctx: CheckContext): CheckResult {
   const t = "Bank account isn't another vendor's";
-  const hits = ctx.accountHmacs.flatMap((a) => ctx.master.filter((v) => v.accountHmac === a.hmac).map((v) => ({ source: a.source, vendor: v.legalName, last4: a.last4 })));
+  // A bank change may name the vendor's own current account; only a *different* vendor's account counts.
+  const others = ctx.master.filter((v) => v.id !== ctx.vendor?.id);
+  const hits = ctx.accountHmacs.flatMap((a) => others.filter((v) => v.accountHmac === a.hmac).map((v) => ({ source: a.source, vendor: v.legalName, last4: a.last4 })));
   const ev = { compared: ctx.accountHmacs.map((a) => `${a.source}: ${a.ifsc} ${mask("0000" + a.last4)}`), how: "HMAC-SHA256 under this company's own key; no account number is decrypted for the lookup" };
   if (!hits.length) return { checkId: "M2", status: "pass", title: t, explanation: `None of the ${ctx.accountHmacs.length} account(s) in this submission belong to a vendor in the master.`, evidence: ev };
   return {
@@ -63,8 +65,24 @@ export function M3(ctx: CheckContext): CheckResult {
   };
 }
 
+/** M4: a bank change must come from a contact we already have on file for that vendor. */
 export function M4(ctx: CheckContext): CheckResult {
-  return skip("M4", "Bank-change requester is a known contact", ctx.submissionType === "bank_change" ? "Bank-change requests arrive on Day 4." : "Applies to bank-change requests only.");
+  const t = "Bank-change requester is a known contact";
+  if (ctx.submissionType !== "bank_change") return skip("M4", t, "Applies to bank-change requests only.");
+  if (!ctx.vendor) return skip("M4", t, "No vendor on file for this request.");
+  const from = ctx.form.contact_email.trim().toLowerCase();
+  const known = ctx.vendor.contacts.map((c) => c.email.trim().toLowerCase());
+  const ok = known.includes(from);
+  return {
+    checkId: "M4",
+    status: ok ? "pass" : "fail",
+    class: ok ? null : "RISK",
+    title: t,
+    explanation: ok
+      ? `${from} is a known contact for ${ctx.vendor.legalName}.`
+      : `${from} isn't a known contact for ${ctx.vendor.legalName} (on file: ${known.join(", ") || "none"}). Changing where we pay a vendor on an unknown sender's word is the classic diversion fraud.`,
+    evidence: { requester: from, knownContacts: known },
+  };
 }
 
 export function M5(ctx: CheckContext): CheckResult {

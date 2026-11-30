@@ -1,5 +1,6 @@
 {
   "id": "F1",
+  "type": "new",
   "title": "Happy path — clean digital PDFs",
   "expected": {
     "status": "Approved",

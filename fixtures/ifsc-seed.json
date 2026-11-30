@@ -44,6 +44,13 @@
       "state": "MAHARASHTRA"
     },
     {
+      "ifsc": "ICIC0002181",
+      "bank": "ICICI Bank",
+      "branch": "WHITEFIELDHOPE FARM",
+      "city": "BANGALORE URBAN",
+      "state": "KARNATAKA"
+    },
+    {
       "ifsc": "IDIB000B068",
       "bank": "Indian Bank",
       "branch": "BESANT NAGAR",
@@ -63,6 +70,13 @@
       "branch": "DECCAN GYMKHANA ,PUNE",
       "city": "PUNE",
       "state": "MAHARASHTRA"
+    },
+    {
+      "ifsc": "UTIB0002780",
+      "bank": "Axis Bank",
+      "branch": "PARK STREET",
+      "city": "KOLKATA",
+      "state": "WEST BENGAL"
     }
   ]
 }

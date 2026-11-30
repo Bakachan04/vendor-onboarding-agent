@@ -11,7 +11,8 @@ process.env.HMAC_KEY ??= Buffer.alloc(32, 2).toString("base64");
 
 const { getDb } = await import("@/db/client");
 const { checkResults, documents, ifscDirectory, runs, submissions } = await import("@/db/schema");
-const { createInvite, createNewVendorSubmission, newVendorForm } = await import("@/lib/intake");
+const { bankChangeForm, createBankChangeSubmission, createInvite, createNewVendorSubmission, newVendorForm } = await import("@/lib/intake");
+const { outbox, tasks } = await import("@/db/schema");
 const { FIXTURES, fixtureFiles } = await import("@/lib/fixtures");
 const { drain } = await import("./drain");
 
@@ -22,15 +23,22 @@ beforeAll(async () => {
 
 async function runFixture(id: string) {
   const fx = FIXTURES.find((f) => f.id === id)!;
-  const { token } = await createInvite({ ...fx.invite, createdBy: "fixtures:test" });
-  const { runId, submissionId } = await createNewVendorSubmission(token, newVendorForm.parse(fx.form), fixtureFiles(id));
+  let ids: { runId: string; submissionId: string };
+  if (fx.type === "bank_change") ids = await createBankChangeSubmission(bankChangeForm.parse(fx.form), fixtureFiles(id));
+  else {
+    const { token } = await createInvite({ ...fx.invite!, createdBy: "fixtures:test" });
+    ids = await createNewVendorSubmission(token, newVendorForm.parse(fx.form), fixtureFiles(id));
+  }
+  const { runId, submissionId } = ids;
   for (let r = await drain({ deadline: Date.now() + 120_000 }); r.ran; r = await drain({ deadline: Date.now() + 120_000 }));
   const db = await getDb();
   const [sub] = await db.select().from(submissions).where(eq(submissions.id, submissionId));
   const [run] = await db.select().from(runs).where(eq(runs.id, runId));
   const checks = await db.select().from(checkResults).where(eq(checkResults.runId, runId));
   const docs = await db.select().from(documents).where(eq(documents.submissionId, submissionId));
-  return { fx, sub, run, checks, docs, check: (id: string) => checks.find((c) => c.checkId === id) };
+  const messages = await db.select().from(outbox).where(eq(outbox.submissionId, submissionId));
+  const taskRows = await db.select().from(tasks).where(eq(tasks.submissionId, submissionId));
+  return { fx, sub, run, checks, docs, messages, tasks: taskRows, check: (id: string) => checks.find((c) => c.checkId === id) };
 }
 
 describe("fixtures (SPEC.md §8)", () => {
@@ -58,4 +66,35 @@ describe("fixtures (SPEC.md §8)", () => {
       ]),
     );
   }, 120_000);
+
+  it("F3 — each document valid alone, wrong together → Rejected (X1 and X6 IDENTITY), held for a person", async () => {
+    const r = await runFixture("F3");
+    expect(r.sub.status).toBe(r.fx.expected.status);
+    expect(r.check("X1")).toMatchObject({ status: "fail", class: "IDENTITY" });
+    expect(r.check("X6")).toMatchObject({ status: "fail", class: "IDENTITY" });
+    expect(r.check("X4")?.status).toBe("warn");
+    // The rejection waits for one procurement click before the vendor is told (SPEC.md §5).
+    expect(r.tasks.map((t) => t.kind)).toContain("signoff");
+    expect(r.messages.map((m) => m.templateId)).toEqual(["receipt"]);
+  }, 60_000);
+
+  it("F4 — bank change from a lookalike domain → security review; requester gets only the receipt", async () => {
+    const r = await runFixture("F4");
+    expect(r.sub.status).toBe(r.fx.expected.status);
+    expect(r.sub.type).toBe("bank_change");
+    for (const id of ["M3", "M4"]) expect(r.check(id), id).toMatchObject({ status: "fail", class: "RISK" });
+    expect(r.check("X7")?.status).toBe("warn"); // Kolkata branch for a Karnataka vendor
+    expect(r.check("X5")?.status).toBe("warn"); // "ACME PACKAGING" vs "Acme Packaging Pvt Ltd": near match
+    expect(r.check("M5")?.status).toBe("warn"); // pressure language
+    expect(r.check("X8")?.status).toBe("pass");
+    const byTemplate = Object.fromEntries(r.messages.map((m) => [m.templateId, m]));
+    expect(byTemplate.receipt.to).toBe("accounts@acmepack-in.com");
+    expect(byTemplate.bank_change_notice.to).toBe("priya.menon@acmepack.in");
+    expect(byTemplate.security_alert.channel).toBe("internal");
+    expect(byTemplate.security_alert.body).toMatch(/^Do not use any phone number or email from this submission\./);
+    expect(byTemplate.security_alert.body).toMatch(/Call Priya Menon on the number on file/);
+    // Nothing beyond the receipt goes to the requester.
+    expect(r.messages.filter((m) => m.to === "accounts@acmepack-in.com").map((m) => m.templateId)).toEqual(["receipt"]);
+    expect(r.tasks.map((t) => t.kind)).toEqual(["security_review"]);
+  }, 60_000);
 });

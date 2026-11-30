@@ -11,9 +11,13 @@ import { D1, D2, D3, D4 } from "@/lib/checks/documents";
 import { M1, M2, M3, M4, M5, M6, M7 } from "@/lib/checks/master";
 import type { CheckResult, DocRead, TaskSpec } from "@/lib/checks/types";
 import { VALIDATION_CHECKS } from "@/lib/checks/validation";
+import type { OutboxMessage } from "@/lib/comms/outbox";
+import { securityAlert, PROCUREMENT_CONTACT } from "@/lib/comms/templates";
 import { sha256Hex } from "@/lib/crypto";
+import { STATUS } from "@/lib/status";
 import { decide, type Decision } from "@/lib/decision/engine";
 import { DOC_TYPE_LABEL } from "@/lib/extract/classify";
+import { escalate } from "@/lib/extract/ladder";
 import { readDocument, readTextLayer } from "@/lib/extract/read";
 
 export type { CheckClass, CheckStatus } from "@/lib/checks/types";
@@ -33,6 +37,8 @@ export interface StageOutcome {
   checks: StageCheck[];
   decision?: (Partial<Decision> & { status: string; summary: string; nextAction: string; skeleton?: boolean }) | undefined;
   tasks?: (TaskSpec & { sourceCheckIds: string[] })[];
+  /** Messages written to the outbox in the same transaction as this stage's result (SPEC.md §12 point 7). */
+  outbox?: OutboxMessage[];
 }
 
 export interface StageDef {
@@ -68,6 +74,22 @@ const toRead = (r: NonNullable<Awaited<ReturnType<typeof readTextLayer>>>): DocR
   ms: r.ms,
 });
 
+function ladderText(read: DocRead): string {
+  const l = read.ladder;
+  if (!l || l.outcome === "not_needed") return " AI rung not needed.";
+  const what = l.needed.join(", ");
+  switch (l.outcome) {
+    case "ok":
+      return l.filled.length ? ` AI rung read ${l.filled.join(", ")} (fixture file; ${l.provider}).` : ` AI rung answered but nothing passed validation (${what}); a person takes it.`;
+    case "refused_hash_gate":
+      return ` ${what} needed the AI rung, which refused: this file isn't a committed fixture, so it never reaches an AI. A person takes it (DECISIONS #8).`;
+    case "not_configured":
+      return ` ${what} needed the AI rung, which isn't configured (no AI key): a person takes it.`;
+    default:
+      return ` ${what} needed the AI rung, which failed (${l.outcome}, ${l.calls} call${l.calls === 1 ? "" : "s"}): a person takes it.`;
+  }
+}
+
 function extractionCheck(slot: string, filename: string, read: DocRead): StageCheck {
   const found = Object.entries(read.fields).filter(([, f]) => f.found);
   const missing = Object.entries(read.fields).filter(([, f]) => !f.found);
@@ -79,9 +101,11 @@ function extractionCheck(slot: string, filename: string, read: DocRead): StageCh
     checkId: `E.${slot}`,
     status: missing.length ? "info" : "pass",
     title: `Extracted: ${read.extractedAs ? DOC_TYPE_LABEL[read.extractedAs] : filename}`,
-    explanation: `${how} ${found.length} of ${found.length + missing.length} fields found.${read.method === "text_layer" ? " Hidden-text filtering (integrity scan) arrives on Day 6; until then every upright text run is read." : ""}`,
+    explanation: `${how} ${found.length} of ${found.length + missing.length} fields found.${ladderText(read)}${read.method === "text_layer" ? " Hidden-text filtering (integrity scan) arrives on Day 6; until then every upright text run is read." : ""}`,
     evidence: {
       method: read.method,
+      aiRung: read.ladder ? `${read.ladder.outcome}${read.ladder.calls ? ` (${read.ladder.calls} call${read.ladder.calls > 1 ? "s" : ""})` : ""}` : null,
+      fieldMethods: Object.fromEntries(Object.entries(read.fields).filter(([, f]) => f.found && f.method !== read.method).map(([k, f]) => [k, f.method])),
       fields: Object.fromEntries(Object.entries(read.fields).map(([k, f]) => [k, f.found ? (k === "account_number" ? `••••${f.value!.slice(-4)}` : f.value) : `(not found: ${f.note})`])),
     },
   };
@@ -153,14 +177,26 @@ export const STAGES: StageDef[] = [
     perDocument: true,
     async run(ctx) {
       const [d] = await ctx.db.select().from(documents).where(eq(documents.id, ctx.documentId!));
-      let read = d.extraction as DocRead | null;
-      const checks: StageCheck[] = [];
-      if (!read) {
-        read = toRead(await readDocument(await blobOf(ctx.db, d.sha256), { slot: d.slot, signal: ctx.signal }));
-        await ctx.db.update(documents).set({ extraction: read, classifiedType: read.classification.type }).where(eq(documents.id, d.id));
-        checks.push(D2({ id: d.id, slot: d.slot, filename: d.filename, sha256: d.sha256, mime: d.mime, read }));
-      }
       const cctx = await loadCheckContext(ctx.db, ctx.runId);
+      const bytes = await blobOf(ctx.db, d.sha256);
+      const stored = d.extraction as DocRead | null;
+      const checks: StageCheck[] = [];
+      // Rungs 1–2: the text layer was read in Stage 2; images and scans are OCR'd here. A digital PDF that
+      // Stage 2 couldn't classify is re-read (cheap) so the AI classifier's answer can drive extraction.
+      const firstRead = !stored ? await readDocument(bytes, { slot: d.slot, signal: ctx.signal }) : !stored.classification.type ? ((await readTextLayer(bytes, d.slot)) ?? stored) : stored;
+      // Rung 3: AI, fixture files only, only for what failed. Rung 4 (a person) is what D3 / X8 route to.
+      const { read: laddered, note } = await escalate({
+        read: firstRead,
+        bytes,
+        sha256: d.sha256,
+        mime: d.mime,
+        slot: d.slot,
+        typedAccount: d.slot === "bank_proof" ? cctx.form.account_number : undefined,
+        signal: ctx.signal,
+      });
+      const read: DocRead = { ...laddered, ladder: note };
+      await ctx.db.update(documents).set({ extraction: read, classifiedType: read.classification.type }).where(eq(documents.id, d.id));
+      if (!stored || note.classifiedByAi) checks.push(D2({ id: d.id, slot: d.slot, filename: d.filename, sha256: d.sha256, mime: d.mime, read }));
       const view = { id: d.id, slot: d.slot, filename: d.filename, sha256: d.sha256, mime: d.mime, read };
       if (read.extractedAs) checks.push(extractionCheck(d.slot, d.filename, read));
       checks.push(D3(view, cctx));
@@ -224,7 +260,35 @@ export const STAGES: StageDef[] = [
           extra.push({ kind: "audit", title: `Audit this auto-approval (${n + 1} of the first ${cctx.params.audit_full_first_n})`, payload: { draw: "first_n" }, sourceCheckIds: [] });
       }
       decision.tasks.push(...extra);
-      return { checks: [], decision, tasks: decision.tasks };
+
+      // Security review: an internal alert naming an independent way to verify (DECISIONS #4). The requester
+      // gets nothing beyond the standard receipt they already have.
+      const out: OutboxMessage[] = [];
+      if (decision.status === STATUS.pendingSecurity) {
+        const contact = cctx.vendor?.contacts[0];
+        const callWho =
+          cctx.submissionType === "bank_change" && contact
+            ? `Call ${contact.name} on the number on file${contact.phone ? ` (${contact.phone})` : ""} before changing anything.`
+            : `Reach the invited contact${cctx.invite ? `, ${cctx.invite.contactName},` : ""} through the sponsor${cctx.invite?.sponsorName ? ` (${cctx.invite.sponsorName})` : ""}, or use a public source (company website, MCA).`;
+        const security = decision.tasks.find((t) => t.kind === "security_review");
+        if (security) security.payload = { ...security.payload, verify: callWho };
+        decision.nextAction = `${callWho} Do not use any phone number or email from this submission.`;
+        const run = await ctx.db.select({ attempt: submissions.currentAttempt }).from(submissions).where(eq(submissions.id, ctx.submissionId));
+        out.push({
+          key: `${ctx.submissionId}:security_alert:${run[0]?.attempt ?? ctx.attempt}`,
+          to: PROCUREMENT_CONTACT,
+          channel: "internal",
+          ...securityAlert({
+            vendor: cctx.form.legal_name,
+            submissionId: ctx.submissionId,
+            type: cctx.submissionType,
+            signals: decision.reasons.map((r) => `${r.checkId} — ${r.title}: ${r.explanation}`),
+            callWho,
+            requester: cctx.form.contact_email,
+          }),
+        });
+      }
+      return { checks: [], decision, tasks: decision.tasks, outbox: out };
     },
   },
   {
@@ -246,7 +310,11 @@ export async function storedChecks(db: DB, runId: string, stage?: string): Promi
     .from(checkResults)
     .where(stage ? and(eq(checkResults.runId, runId), eq(checkResults.stage, stage)) : eq(checkResults.runId, runId))
     .orderBy(sql`${checkResults.stage}, ${checkResults.checkId}`);
-  return rows.map((r) => {
+  // The same check id can be recorded by two stages (D2: Stage 2 for digital PDFs, Extraction after OCR or the
+  // AI classifier); the later stage's result is the current one.
+  const latest = new Map<string, (typeof rows)[number]>();
+  for (const r of [...rows].sort((a, b) => stageIndex(a.stage) - stageIndex(b.stage))) latest.set(r.checkId, r);
+  return [...latest.values()].map((r) => {
     const ev = (r.evidence ?? {}) as Record<string, unknown> & { title?: string; stubUntil?: string; ask?: string; tasks?: TaskSpec[]; corrections?: CheckResult["corrections"] };
     const { title, stubUntil, ask, tasks: t, corrections, ...evidence } = ev;
     return {

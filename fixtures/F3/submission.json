@@ -1,0 +1,54 @@
+{
+  "id": "F3",
+  "type": "new",
+  "title": "Each document valid alone, wrong together — looks like F2 on the surface",
+  "expected": {
+    "status": "Rejected",
+    "notes": [
+      "X1 IDENTITY: the certificate's GSTIN carries PAN CHNPN5520R; the PAN card is AAKCN9087D",
+      "X6 IDENTITY: certificate says Proprietorship, the PAN card is a company PAN",
+      "X4 WARN: GSTIN state Maharashtra, address Karnataka"
+    ]
+  },
+  "invite": {
+    "sponsorName": "Suresh Pillai (Production engineering)",
+    "sponsorReason": "Connectors and harnesses for the new assembly line",
+    "vendorName": "Nexa Components Pvt Ltd",
+    "contactName": "Arvind Rao",
+    "contactEmail": "accounts@nexacomponents.in",
+    "contactPhone": "+91 80 4718 2200",
+    "contactSource": "email_thread"
+  },
+  "form": {
+    "legal_name": "Nexa Components Pvt Ltd",
+    "trade_name": "",
+    "entity_type": "Private Limited",
+    "country": "India",
+    "address_line": "Plot 21, EPIP Zone, Whitefield",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "pincode": "560066",
+    "pan": "AAKCN9087D",
+    "gstin": "27CHNPN5520R1ZJ",
+    "not_gst_registered": false,
+    "tax_id": "",
+    "account_holder": "Nexa Components Private Limited",
+    "account_number": "218105004417",
+    "account_number_confirm": "218105004417",
+    "ifsc": "ICIC0002181",
+    "iban": "",
+    "swift": "",
+    "contact_name": "Arvind Rao",
+    "contact_email": "accounts@nexacomponents.in",
+    "contact_phone": "+91 80 4718 2200",
+    "msme_registered": false,
+    "udyam_number": "",
+    "note_to_procurement": "",
+    "test_data_confirmed": true
+  },
+  "files": {
+    "gst_certificate": "gst-certificate.pdf",
+    "pan_card": "e-pan.pdf",
+    "bank_proof": "cancelled-cheque.pdf"
+  }
+}

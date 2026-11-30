@@ -41,6 +41,8 @@ export type DocRead = {
   ocr?: { words: number; meanConfidence: number; ms: number; pages: number };
   textLayer?: { chars: number; rotatedRuns: number };
   ms: number;
+  /** What the rungs above OCR did for this document (AI: fixtures only; then a person). */
+  ladder?: { needed: string[]; outcome: string; calls: number; provider?: string; filled: string[]; classifiedByAi?: boolean };
 };
 
 export type DocView = { id: string; slot: string; filename: string; sha256: string; mime: string; read: DocRead | null };
@@ -91,7 +93,9 @@ export interface CheckContext {
   ifscUnreachable: string[];
   params: Params & { fromDefaults?: string[] };
   ruleSetVersion: number;
-  invite: { contactEmail: string; contactName: string } | null;
+  invite: { contactEmail: string; contactName: string; sponsorName?: string } | null;
+  /** Bank-change requests: the existing vendor from the master (identity never comes from the request). */
+  vendor: MasterVendor | null;
   master: MasterVendor[];
   /** HMAC(org key, IFSC + account) for the typed account and every account read from a proof. */
   accountHmacs: { source: string; ifsc: string; last4: string; hmac: string }[];

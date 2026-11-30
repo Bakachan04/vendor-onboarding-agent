@@ -24,8 +24,11 @@ const confirmTask = (field: string, typed: string, read: string, docSlot: string
   payload: { field, typed, read, slot: docSlot, method },
 });
 
+const BANK_CHANGE = "Bank change: no identity documents; the vendor's identity comes from the vendor master.";
+
 export function X1(ctx: CheckContext): CheckResult {
   const t = "PAN in the certificate's GSTIN = PAN on the PAN card";
+  if (ctx.submissionType === "bank_change") return skip("X1", t, BANK_CHANGE);
   const g = fieldOf(docFor(ctx, "gst_certificate"), "gstin");
   const p = fieldOf(docFor(ctx, "pan_card"), "pan");
   if (!g || !p) return skip("X1", t, "Skipped: needs a readable GST certificate and PAN card (D1/D3 ask for anything missing).");
@@ -57,6 +60,7 @@ export function X1(ctx: CheckContext): CheckResult {
 
 function typedVsDoc(ctx: CheckContext, id: "X2" | "X3", field: "gstin" | "pan", slot: "gst_certificate" | "pan_card", docField: string, label: string): CheckResult {
   const t = `Typed ${label} = ${label} on the ${slot === "gst_certificate" ? "GST certificate" : "PAN card"}`;
+  if (ctx.submissionType === "bank_change") return skip(id, t, BANK_CHANGE);
   if (!isIndia(ctx) || (field === "gstin" && ctx.form.not_gst_registered)) return skip(id, t, `No ${label} on this submission.`);
   const d = fieldOf(docFor(ctx, slot), docField);
   const typed = ctx.form[field];
@@ -96,6 +100,7 @@ export function effectiveRecord(ctx: CheckContext, results: CheckResult[]) {
 
 export function X4(ctx: CheckContext, effectiveGstin: string): CheckResult {
   const t = "GSTIN state = address state";
+  if (ctx.submissionType === "bank_change") return skip("X4", t, BANK_CHANGE);
   if (!isIndia(ctx) || !effectiveGstin || !gstinChecksumOk(effectiveGstin)) return skip("X4", t, "Skipped: no valid GSTIN.");
   const g = effectiveGstin.slice(0, 2);
   const a = stateCodeFor(ctx.form.state);
@@ -129,7 +134,7 @@ export function X5(ctx: CheckContext): CheckResult {
   const holder = proofHolder?.value ?? ctx.form.account_holder;
   const holderStrength = proofHolder ? isStrong(proofHolder, [ctx.form.account_holder], nameEq) : { strong: false, why: "typed (no holder read from the proof)" };
   const ev: Record<string, unknown> = {
-    formLegalName: ctx.form.legal_name,
+    [ctx.submissionType === "bank_change" ? "vendorMasterLegalName" : "formLegalName"]: ctx.form.legal_name,
     gstLegalName: gstLegal?.value ?? null,
     gstTradeName: gstTrade?.value ?? null,
     panCardName: panName?.value ?? null,
@@ -236,6 +241,7 @@ const CONSTITUTION_ENTITY: Record<string, string> = {
 
 export function X6(ctx: CheckContext): CheckResult {
   const t = "Certificate's constitution matches the PAN card's holder type";
+  if (ctx.submissionType === "bank_change") return skip("X6", t, BANK_CHANGE);
   const c = fieldOf(docFor(ctx, "gst_certificate"), "constitution_of_business");
   const p = fieldOf(docFor(ctx, "pan_card"), "pan");
   if (!c || !p) return skip("X6", t, "Skipped: needs a single, unambiguous constitution on the certificate and a readable PAN card (DECISIONS #9).");
@@ -269,6 +275,7 @@ export function X6(ctx: CheckContext): CheckResult {
 /** Typed entity type vs the certificate's constitution: the document wins when exact (DECISIONS #1). */
 export function X6entity(ctx: CheckContext): CheckResult {
   const t = "Typed entity type = certificate's constitution";
+  if (ctx.submissionType === "bank_change") return skip("X6.entity", t, BANK_CHANGE);
   const c = fieldOf(docFor(ctx, "gst_certificate"), "constitution_of_business");
   const mapped = c ? CONSTITUTION_ENTITY[c.value!] : undefined;
   if (!c || !mapped) return skip("X6.entity", t, "No constitution on the certificate that maps to an entity type.");
@@ -347,7 +354,7 @@ export function X8(ctx: CheckContext): CheckResult {
       status: "fail",
       class: "RISK",
       title: t,
-      explanation: `${!acctSame ? `The account typed twice (${mask(typedAcct)}) and the one on the proof (${mask(acct.value!)}) differ` : `The typed IFSC ${ctx.form.ifsc} and the proof's ${ifsc!.value} differ`}, and the proof was read exactly. A number typed twice isn't a typo, and the system won't pick between the number we'd pay and the bank's own document.`,
+      explanation: `${!acctSame ? `The account typed twice (${mask(typedAcct)}) and the one on the proof (${mask(acct.value!)}) differ` : `The typed IFSC ${ctx.form.ifsc} and the proof's ${ifsc!.value} differ`}, and the proof's value is exact (${methodLabel(!acctSame ? acct : ifsc!)}). A number typed twice isn't a typo, and the system won't pick between the number we'd pay and the bank's own document.`,
       evidence: ev,
     };
   return {

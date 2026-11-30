@@ -14,6 +14,7 @@ import {
   ImageIcon,
   InfoIcon,
   LoaderCircleIcon,
+  MailIcon,
   MinusCircleIcon,
   RotateCwIcon,
   TriangleAlertIcon,
@@ -359,6 +360,45 @@ function DecisionCard({ decision, finished }: { decision: Decision | null; finis
   );
 }
 
+type Message = RunView["messages"][number];
+const CHANNEL: Record<string, string> = { vendor: "Requester", contact_on_file: "Contact on file", internal: "Internal" };
+
+function Messages({ messages }: { messages: Message[] }) {
+  if (!messages.length) return null;
+  return (
+    <section className="rounded-xl border bg-card p-5">
+      <h2 className="mb-1 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+        <MailIcon aria-hidden className="size-3.5" /> Messages · {messages.length}
+      </h2>
+      <p className="mb-3 text-[11px] text-muted-foreground">Written to the outbox with the state they report. Sending arrives on Day 5; nothing has been emailed yet.</p>
+      <ul className="flex flex-col gap-2">
+        {messages.map((m) => (
+          <li key={m.id}>
+            <details className="group rounded-md border bg-background/60 px-3 py-2 text-xs">
+              <summary className="flex cursor-pointer list-none flex-col gap-0.5">
+                <span className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      "rounded px-1.5 text-[10.5px] font-semibold leading-5",
+                      m.channel === "internal" ? "bg-st-security-bg text-st-security" : m.channel === "contact_on_file" ? "bg-st-internal-bg text-st-internal" : "bg-muted text-foreground",
+                    )}
+                  >
+                    {CHANNEL[m.channel] ?? m.channel}
+                  </span>
+                  <span className="truncate text-muted-foreground">{m.to}</span>
+                  <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{m.status === "sent" ? "Sent" : "Queued"}</span>
+                </span>
+                <span className="font-medium text-foreground">{m.subject}</span>
+              </summary>
+              <pre className="mt-2 whitespace-pre-wrap border-t pt-2 font-sans text-xs leading-relaxed text-muted-foreground">{m.body}</pre>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function LiveRun({ initial, stages }: { initial: RunView; stages: { id: string; label: string; perDocument: boolean }[] }) {
   const [view, setView] = useState(initial);
   const [events, setEvents] = useState<Ev[]>(initial.events);
@@ -475,6 +515,11 @@ export function LiveRun({ initial, stages }: { initial: RunView; stages: { id: s
                       {ui.label}
                       {note ? ` — ${note}` : ""}
                     </span>
+                    {units.some((u) => u.current.some((e) => (e.payload as { carriedOver?: boolean }).carriedOver)) && (
+                      <span className="rounded-full border border-dashed px-2 text-[11px] leading-5 text-muted-foreground" title="This stage's result doesn't depend on the value a person entered, so it was carried over from the previous run">
+                        carried over
+                      </span>
+                    )}
                     {s.perDocument && units.length > 0 && <span className="text-xs text-muted-foreground">· one job per document</span>}
                     {singleDur !== undefined && <span className="tabular ml-auto font-mono text-xs text-muted-foreground">{ms(singleDur)}</span>}
                   </div>
@@ -539,6 +584,7 @@ export function LiveRun({ initial, stages }: { initial: RunView; stages: { id: s
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
           <DecisionCard decision={decision} finished={finished} />
+          <Messages messages={view.messages} />
           <section className="rounded-xl border bg-card p-5 text-xs text-muted-foreground">
             <h2 className="mb-2 font-medium text-foreground">How this view works</h2>
             <p>

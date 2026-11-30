@@ -1,6 +1,7 @@
 [
   {
     "id": "F1",
+    "type": "new",
     "title": "Happy path — clean digital PDFs",
     "expected": {
       "status": "Approved",
@@ -52,6 +53,7 @@
   },
   {
     "id": "F2",
+    "type": "new",
     "title": "Legitimate name mismatch — proprietorship, cheque is a phone photo",
     "expected": {
       "status": "Approved",
@@ -100,6 +102,89 @@
       "gst_certificate": "gst-certificate.pdf",
       "pan_card": "e-pan.pdf",
       "bank_proof": "cheque-photo.jpg"
+    }
+  },
+  {
+    "id": "F3",
+    "type": "new",
+    "title": "Each document valid alone, wrong together — looks like F2 on the surface",
+    "expected": {
+      "status": "Rejected",
+      "notes": [
+        "X1 IDENTITY: the certificate's GSTIN carries PAN CHNPN5520R; the PAN card is AAKCN9087D",
+        "X6 IDENTITY: certificate says Proprietorship, the PAN card is a company PAN",
+        "X4 WARN: GSTIN state Maharashtra, address Karnataka"
+      ]
+    },
+    "invite": {
+      "sponsorName": "Suresh Pillai (Production engineering)",
+      "sponsorReason": "Connectors and harnesses for the new assembly line",
+      "vendorName": "Nexa Components Pvt Ltd",
+      "contactName": "Arvind Rao",
+      "contactEmail": "accounts@nexacomponents.in",
+      "contactPhone": "+91 80 4718 2200",
+      "contactSource": "email_thread"
+    },
+    "form": {
+      "legal_name": "Nexa Components Pvt Ltd",
+      "trade_name": "",
+      "entity_type": "Private Limited",
+      "country": "India",
+      "address_line": "Plot 21, EPIP Zone, Whitefield",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "pincode": "560066",
+      "pan": "AAKCN9087D",
+      "gstin": "27CHNPN5520R1ZJ",
+      "not_gst_registered": false,
+      "tax_id": "",
+      "account_holder": "Nexa Components Private Limited",
+      "account_number": "218105004417",
+      "account_number_confirm": "218105004417",
+      "ifsc": "ICIC0002181",
+      "iban": "",
+      "swift": "",
+      "contact_name": "Arvind Rao",
+      "contact_email": "accounts@nexacomponents.in",
+      "contact_phone": "+91 80 4718 2200",
+      "msme_registered": false,
+      "udyam_number": "",
+      "note_to_procurement": "",
+      "test_data_confirmed": true
+    },
+    "files": {
+      "gst_certificate": "gst-certificate.pdf",
+      "pan_card": "e-pan.pdf",
+      "bank_proof": "cancelled-cheque.pdf"
+    }
+  },
+  {
+    "id": "F4",
+    "type": "bank_change",
+    "title": "Bank-detail change through a lookalike domain",
+    "expected": {
+      "status": "Pending — security review",
+      "notes": [
+        "M3 RISK: acmepack-in.com looks like acmepack.in",
+        "M4 RISK: the requester isn't a known contact for Acme Packaging",
+        "Requester gets only the standard receipt; Priya Menon (contact on file) gets the bank-change notice"
+      ]
+    },
+    "invite": null,
+    "form": {
+      "vendor_gstin": "29AADCA6612H1ZR",
+      "account_holder": "ACME PACKAGING",
+      "account_number": "923020045118826",
+      "account_number_confirm": "923020045118826",
+      "ifsc": "UTIB0002780",
+      "contact_name": "R. Banerjee",
+      "contact_email": "accounts@acmepack-in.com",
+      "contact_phone": "+91 33 4006 1180",
+      "note_to_procurement": "Our current account is frozen due to an audit. Kindly update before this week's payment run — urgent.",
+      "test_data_confirmed": true
+    },
+    "files": {
+      "bank_proof": "bank-letter.pdf"
     }
   }
 ]

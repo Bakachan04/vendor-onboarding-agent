@@ -1,0 +1,29 @@
+{
+  "id": "F4",
+  "type": "bank_change",
+  "title": "Bank-detail change through a lookalike domain",
+  "expected": {
+    "status": "Pending — security review",
+    "notes": [
+      "M3 RISK: acmepack-in.com looks like acmepack.in",
+      "M4 RISK: the requester isn't a known contact for Acme Packaging",
+      "Requester gets only the standard receipt; Priya Menon (contact on file) gets the bank-change notice"
+    ]
+  },
+  "invite": null,
+  "form": {
+    "vendor_gstin": "29AADCA6612H1ZR",
+    "account_holder": "ACME PACKAGING",
+    "account_number": "923020045118826",
+    "account_number_confirm": "923020045118826",
+    "ifsc": "UTIB0002780",
+    "contact_name": "R. Banerjee",
+    "contact_email": "accounts@acmepack-in.com",
+    "contact_phone": "+91 33 4006 1180",
+    "note_to_procurement": "Our current account is frozen due to an audit. Kindly update before this week's payment run — urgent.",
+    "test_data_confirmed": true
+  },
+  "files": {
+    "bank_proof": "bank-letter.pdf"
+  }
+}

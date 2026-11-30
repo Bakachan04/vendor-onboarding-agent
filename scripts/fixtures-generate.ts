@@ -362,15 +362,62 @@ function drawChequeFace(ctx: SKRSContext2D, c: Cheque, cw: number) {
   ctx.globalAlpha = 1;
 }
 
+// ---------- Bank letter (self-made, on the requester's letterhead) ----------
+
+type BankLetter = {
+  letterhead: string;
+  letterheadLine: string;
+  date: string;
+  holder: string;
+  accountNumber: string;
+  ifsc: string;
+  bankLine: string;
+  signatory: string;
+};
+
+async function bankLetter(c: BankLetter): Promise<Buffer> {
+  const { doc, f } = await newPdf("Bank account confirmation");
+  const p = doc.addPage([595.28, 841.89]);
+  const ink = rgb(0.1, 0.12, 0.16);
+  p.drawRectangle({ x: 0, y: 772, width: 595.28, height: 70, color: rgb(0.09, 0.27, 0.45) });
+  p.drawText(c.letterhead, { x: 60, y: 805, size: 20, font: f.bold, color: rgb(1, 1, 1) });
+  p.drawText(c.letterheadLine, { x: 60, y: 787, size: 8.5, font: f.reg, color: rgb(0.85, 0.9, 0.96) });
+  p.drawText(`Date: ${c.date}`, { x: 420, y: 740, size: 10, font: f.reg, color: ink });
+  p.drawText("TO WHOM IT MAY CONCERN", { x: 60, y: 700, size: 12, font: f.bold, color: ink });
+  const body = [
+    "This is to certify that we maintain a current account with the bank named below, and that",
+    "payments due to us should be made to this account with effect from the date of this letter.",
+  ];
+  body.forEach((line, i) => p.drawText(line, { x: 60, y: 668 - i * 15, size: 10, font: f.reg, color: ink }));
+  const rows: [string, string][] = [
+    ["Account Holder Name", c.holder],
+    ["Account Number", c.accountNumber],
+    ["IFSC Code", c.ifsc],
+    ["Bank and Branch", c.bankLine],
+  ];
+  let y = 610;
+  for (const [l, v] of rows) {
+    p.drawText(l, { x: 70, y, size: 10, font: f.reg, color: ink });
+    p.drawText(`: ${v}`, { x: 220, y, size: 10, font: f.bold, color: ink });
+    y -= 22;
+  }
+  p.drawText("For " + c.letterhead, { x: 60, y: 480, size: 10, font: f.bold, color: ink });
+  p.drawText(c.signatory, { x: 60, y: 430, size: 10, font: f.reg, color: ink });
+  watermark(p, f);
+  return savePdf(doc);
+}
+
 // ---------- fixtures ----------
 
 const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 
 type Fixture = {
   id: string;
+  /** "new" goes through an invite; "bank_change" through /update-bank (no invite, SPEC.md §3 B). */
+  type: "new" | "bank_change";
   title: string;
   expected: { status: string; notes: string[] };
-  invite: { sponsorName: string; sponsorReason: string; vendorName: string; contactName: string; contactEmail: string; contactPhone: string; contactSource: string };
+  invite: { sponsorName: string; sponsorReason: string; vendorName: string; contactName: string; contactEmail: string; contactPhone: string; contactSource: string } | null;
   form: Record<string, unknown>;
   files: Record<string, { name: string; bytes: Buffer }>;
 };
@@ -382,6 +429,7 @@ async function buildFixtures(): Promise<Fixture[]> {
 
   const F1: Fixture = {
     id: "F1",
+    type: "new",
     title: "Happy path — clean digital PDFs",
     expected: { status: "Approved", notes: ["Every document is a digital PDF: read from the text layer, zero OCR jobs."] },
     invite: {
@@ -459,6 +507,7 @@ async function buildFixtures(): Promise<Fixture[]> {
 
   const F2: Fixture = {
     id: "F2",
+    type: "new",
     title: "Legitimate name mismatch — proprietorship, cheque is a phone photo",
     expected: {
       status: "Approved",
@@ -536,7 +585,132 @@ async function buildFixtures(): Promise<Fixture[]> {
       },
     },
   };
-  return [F1, F2];
+  const f3Gstin = "27CHNPN5520R1ZJ";
+  if (!gstinValid(f3Gstin)) throw new Error("F3 GSTIN fails the checksum");
+  const F3: Fixture = {
+    id: "F3",
+    type: "new",
+    title: "Each document valid alone, wrong together — looks like F2 on the surface",
+    expected: {
+      status: "Rejected",
+      notes: [
+        "X1 IDENTITY: the certificate's GSTIN carries PAN CHNPN5520R; the PAN card is AAKCN9087D",
+        "X6 IDENTITY: certificate says Proprietorship, the PAN card is a company PAN",
+        "X4 WARN: GSTIN state Maharashtra, address Karnataka",
+      ],
+    },
+    invite: {
+      sponsorName: "Suresh Pillai (Production engineering)",
+      sponsorReason: "Connectors and harnesses for the new assembly line",
+      vendorName: "Nexa Components Pvt Ltd",
+      contactName: "Arvind Rao",
+      contactEmail: "accounts@nexacomponents.in",
+      contactPhone: "+91 80 4718 2200",
+      contactSource: "email_thread",
+    },
+    form: {
+      legal_name: "Nexa Components Pvt Ltd",
+      trade_name: "",
+      entity_type: "Private Limited",
+      country: "India",
+      address_line: "Plot 21, EPIP Zone, Whitefield",
+      city: "Bengaluru",
+      state: "Karnataka",
+      pincode: "560066",
+      pan: "AAKCN9087D",
+      gstin: f3Gstin,
+      not_gst_registered: false,
+      tax_id: "",
+      account_holder: "Nexa Components Private Limited",
+      account_number: "218105004417",
+      account_number_confirm: "218105004417",
+      ifsc: "ICIC0002181",
+      iban: "",
+      swift: "",
+      contact_name: "Arvind Rao",
+      contact_email: "accounts@nexacomponents.in",
+      contact_phone: "+91 80 4718 2200",
+      msme_registered: false,
+      udyam_number: "",
+      note_to_procurement: "",
+      test_data_confirmed: true,
+    },
+    files: {
+      gst_certificate: {
+        name: "gst-certificate.pdf",
+        bytes: await gstCertificate({
+          gstin: f3Gstin,
+          legalName: "PRAKASH NAIR",
+          tradeName: "NEXA COMPONENTS",
+          constitution: "Proprietorship",
+          address: ["Unit 4, Wagle Industrial Estate,", "Thane, Maharashtra, 400604"],
+          liabilityDate: "01/04/2021",
+          issueDate: "12/04/2021",
+          officer: { name: "Sample Officer (Test Data)", designation: "State Tax Officer", office: "Thane - Wagle Estate Ward" },
+          people: [{ name: "PRAKASH NAIR", designation: "Proprietor", state: "Maharashtra" }],
+        }),
+      },
+      pan_card: {
+        name: "e-pan.pdf",
+        bytes: await panCard({ pan: "AAKCN9087D", name: "NEXA COMPONENTS PRIVATE LIMITED", dateLabel: "Date of Incorporation/Formation", date: "03/02/2020" }),
+      },
+      bank_proof: {
+        name: "cancelled-cheque.pdf",
+        bytes: await chequePdf({
+          bank: "ICICI BANK",
+          branchLine: "Whitefield Hope Farm Branch, Whitefield Main Road, Bengaluru 560066",
+          ifsc: "ICIC0002181",
+          accountNumber: "218105004417",
+          holder: "NEXA COMPONENTS PRIVATE LIMITED",
+          micr: "560229045",
+          chequeNo: "000031",
+        }),
+      },
+    },
+  };
+
+  const F4: Fixture = {
+    id: "F4",
+    type: "bank_change",
+    title: "Bank-detail change through a lookalike domain",
+    expected: {
+      status: "Pending — security review",
+      notes: [
+        "M3 RISK: acmepack-in.com looks like acmepack.in",
+        "M4 RISK: the requester isn't a known contact for Acme Packaging",
+        "Requester gets only the standard receipt; Priya Menon (contact on file) gets the bank-change notice",
+      ],
+    },
+    invite: null,
+    form: {
+      vendor_gstin: "29AADCA6612H1ZR",
+      account_holder: "ACME PACKAGING",
+      account_number: "923020045118826",
+      account_number_confirm: "923020045118826",
+      ifsc: "UTIB0002780",
+      contact_name: "R. Banerjee",
+      contact_email: "accounts@acmepack-in.com",
+      contact_phone: "+91 33 4006 1180",
+      note_to_procurement: "Our current account is frozen due to an audit. Kindly update before this week's payment run — urgent.",
+      test_data_confirmed: true,
+    },
+    files: {
+      bank_proof: {
+        name: "bank-letter.pdf",
+        bytes: await bankLetter({
+          letterhead: "ACME PACKAGING",
+          letterheadLine: "Corrugated boxes and protective packaging · accounts@acmepack-in.com",
+          date: "24/11/2026",
+          holder: "ACME PACKAGING",
+          accountNumber: "923020045118826",
+          ifsc: "UTIB0002780",
+          bankLine: "Axis Bank, Park Street Branch, Kolkata 700016",
+          signatory: "Accounts Department",
+        }),
+      },
+    },
+  };
+  return [F1, F2, F3, F4];
 }
 
 // ---------- vendor master ----------
@@ -581,7 +755,7 @@ async function main() {
       files[slot] = file.name;
       if (file.bytes.length > 1_000_000) throw new Error(`${fx.id}/${file.name} is over 1 MB; the browser would re-encode it and change its hash (DECISIONS #12)`);
     }
-    const submission = { id: fx.id, title: fx.title, expected: fx.expected, invite: fx.invite, form: fx.form, files };
+    const submission = { id: fx.id, type: fx.type, title: fx.title, expected: fx.expected, invite: fx.invite, form: fx.form, files };
     const json = JSON.stringify(submission, null, 2) + "\n";
     writeFileSync(path.join(dir, "submission.json"), json);
     manifest.files[`${fx.id}/submission.json`] = sha256(json);

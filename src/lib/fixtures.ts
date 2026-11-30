@@ -9,9 +9,10 @@ import { sha256Hex } from "@/lib/crypto";
 
 export type FixtureDef = {
   id: string;
+  type: "new" | "bank_change";
   title: string;
   expected: { status: string; notes: string[] };
-  invite: { sponsorName: string; sponsorReason: string; vendorName: string; contactName: string; contactEmail: string; contactPhone: string; contactSource: "quote" | "email_thread" | "meeting" | "other" };
+  invite: { sponsorName: string; sponsorReason: string; vendorName: string; contactName: string; contactEmail: string; contactPhone: string; contactSource: "quote" | "email_thread" | "meeting" | "other" } | null;
   form: Record<string, unknown>;
   files: Record<string, string>;
 };

@@ -29,7 +29,10 @@ export function SampleRunner() {
               <input type="hidden" name="fixture" value={fx.id} />
               <span className="mt-0.5 rounded bg-muted px-1.5 font-mono text-xs font-semibold">{fx.id}</span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">{fx.invite.vendorName}</span>
+                <span className="block text-sm font-medium">
+                  {fx.invite?.vendorName ?? "Acme Packaging Pvt Ltd"}
+                  {fx.type === "bank_change" && <span className="ml-1.5 text-xs font-normal text-muted-foreground">· bank-detail change</span>}
+                </span>
                 <span className="block text-xs text-muted-foreground">{fx.title}</span>
                 <span className="mt-1 block text-xs">
                   Expected: <span className="font-medium">{fx.expected.status}</span>

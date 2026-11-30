@@ -3,7 +3,10 @@ import { and, desc, eq, gt, isNull, isNotNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, rowsOf } from "@/db/client";
 import { DEMO_ORG_ID } from "@/db/seed";
-import { auditLog, documentBlobs, documents, invites, jobs, ruleSets, runEvents, runs, submissions } from "@/db/schema";
+import { auditLog, documentBlobs, documents, invites, jobs, outbox, ruleSets, runEvents, runs, submissions, vendors } from "@/db/schema";
+import { enqueue } from "@/lib/comms/outbox";
+import { bankChangeNotice, receipt } from "@/lib/comms/templates";
+import { readParams } from "@/lib/rules/params";
 import { accountHmac, encrypt, newToken, sha256Hex } from "@/lib/crypto";
 import { matchFixture } from "@/lib/fixtures";
 import { STAGES } from "@/lib/pipeline/stages";
@@ -236,12 +239,135 @@ export async function createNewVendorSubmission(token: string, form: NewVendorFo
       .returning();
     const first = STAGES[0];
     await tx.insert(jobs).values({ orgId: invite.org_id, runId: run.id, stage: first.id, budgetMs: first.budgetMs });
+    // The standard receipt, queued before any check runs, identical for everyone (SPEC.md §6, U-IN-7).
+    await enqueue(tx, {
+      orgId: invite.org_id,
+      submissionId: sub.id,
+      key: `${sub.id}:receipt:1`,
+      to: form.contact_email,
+      channel: "vendor",
+      ...receipt({ name: form.contact_name, submissionId: sub.id, workingDays: readParams(rs.content).receipt_working_days }),
+    });
     await tx.insert(auditLog).values({
       orgId: invite.org_id,
       submissionId: sub.id,
       actor: `vendor:${form.contact_email}`,
       action: "submission_received",
       detail: { inviteId: invite.id, runId: run.id, ruleSetVersion: rs.version, files: checked.map((f) => f.slot), fixture: fixtureId },
+    });
+    return { submissionId: sub.id, runId: run.id };
+  });
+}
+
+// ---------- Bank-detail change (existing vendor, no invite: SPEC.md §3 B) ----------
+
+export const bankChangeForm = z
+  .object({
+    vendor_gstin: z.string().trim().toUpperCase().min(15, "Enter the vendor's 15-character GSTIN"),
+    account_holder: z.string().trim().min(2, "Account holder name is required"),
+    account_number: z.string().trim().min(6, "Account number is required"),
+    account_number_confirm: z.string().trim(),
+    ifsc: z.string().trim().toUpperCase().min(11, "IFSC is required"),
+    contact_name: z.string().trim().min(2, "Your name is required"),
+    contact_email: z.email("Enter a valid email"),
+    contact_phone: z.string().trim().optional().default(""),
+    note_to_procurement: z.string().trim().max(2000).optional().default(""),
+    test_data_confirmed: z.literal(true, { error: "Confirm these are test documents" }),
+  })
+  .superRefine((v, ctx) => {
+    if (v.account_number.replace(/[\s-]/g, "") !== v.account_number_confirm.replace(/[\s-]/g, ""))
+      ctx.addIssue({ code: "custom", path: ["account_number_confirm"], message: "The two account numbers don't match" });
+  });
+export type BankChangeForm = z.infer<typeof bankChangeForm>;
+
+/**
+ * A bank-change request. The vendor's identity comes from the vendor master, never from the request.
+ * At intake, in one transaction: the submission, the standard receipt to the requester, and a notice to
+ * the contact on file — often how the real vendor learns about a fraud attempt.
+ */
+export async function createBankChangeSubmission(form: BankChangeForm, files: UploadedFile[]) {
+  const proof = files.filter((f) => f.slot === "bank_proof");
+  if (proof.length !== 1 || files.length !== 1) throw new IntakeError("Upload one cancelled cheque or bank letter.", "bank_proof");
+  const f = proof[0];
+  if (f.bytes.length === 0 || f.bytes.length > MAX_FILE_BYTES) throw new IntakeError(`${f.filename} must be under ${MAX_FILE_BYTES / 1_000_000} MB.`, "bank_proof");
+  if (!sniffMime(f.bytes)) throw new IntakeError(`${f.filename} isn't a PDF, JPG or PNG file.`, "bank_proof");
+  const fixtureId = matchFixture(form as unknown as Record<string, unknown>, proof);
+
+  const db = await getDb();
+  const rs = await currentRuleSet(DEMO_ORG_ID);
+  const [vendor] = await db
+    .select()
+    .from(vendors)
+    .where(and(eq(vendors.orgId, DEMO_ORG_ID), eq(vendors.gstin, form.vendor_gstin)));
+  if (!vendor) throw new IntakeError("We couldn't match that GSTIN to a vendor we work with. Check it, or contact the person you deal with in procurement.", "vendor_gstin");
+
+  const digits = form.account_number.replace(/[\s-]/g, "");
+  const contacts = (vendor.knownContacts as { name: string; email: string; phone?: string }[]) ?? [];
+  const stored = {
+    // Identity from the master; bank details and requester as typed.
+    legal_name: vendor.legalName,
+    trade_name: vendor.tradeName ?? "",
+    entity_type: vendor.entityType ?? "",
+    country: "India",
+    address_line: "",
+    city: "",
+    state: vendor.state ?? "",
+    pincode: "",
+    pan: vendor.pan ?? "",
+    gstin: vendor.gstin ?? "",
+    not_gst_registered: false,
+    tax_id: "",
+    account_holder: form.account_holder,
+    ifsc: form.ifsc,
+    iban: "",
+    swift: "",
+    contact_name: form.contact_name,
+    contact_email: form.contact_email,
+    contact_phone: form.contact_phone,
+    msme_registered: false,
+    udyam_number: "",
+    note_to_procurement: form.note_to_procurement,
+    vendor_gstin: form.vendor_gstin,
+    test_data_confirmed: true,
+    bank: { account_number_enc: encrypt(digits), account_last4: digits.slice(-4), account_hmac: accountHmac(DEMO_ORG_ID, form.ifsc, digits) },
+  };
+
+  return db.transaction(async (tx) => {
+    const [sub] = await tx
+      .insert(submissions)
+      .values({ orgId: DEMO_ORG_ID, type: "bank_change", vendorId: vendor.id, ruleSetId: rs.id, isFixture: !!fixtureId, form: stored, status: STATUS.running })
+      .returning();
+    const sha = sha256Hex(f.bytes);
+    await tx.insert(documentBlobs).values({ sha256: sha, bytes: f.bytes }).onConflictDoNothing();
+    await tx.insert(documents).values({ orgId: DEMO_ORG_ID, submissionId: sub.id, attempt: 1, slot: "bank_proof", filename: f.filename.slice(0, 200), sha256: sha, mime: sniffMime(f.bytes)!, size: f.bytes.length });
+    const [run] = await tx
+      .insert(runs)
+      .values({ orgId: DEMO_ORG_ID, submissionId: sub.id, attempt: 1, ruleSetId: rs.id, codeSha: CODE_SHA, status: "running" })
+      .returning();
+    await tx.insert(jobs).values({ orgId: DEMO_ORG_ID, runId: run.id, stage: STAGES[0].id, budgetMs: STAGES[0].budgetMs });
+    await enqueue(tx, {
+      orgId: DEMO_ORG_ID,
+      submissionId: sub.id,
+      key: `${sub.id}:receipt:1`,
+      to: form.contact_email,
+      channel: "vendor",
+      ...receipt({ name: form.contact_name, submissionId: sub.id, workingDays: readParams(rs.content).receipt_working_days }),
+    });
+    for (const c of contacts)
+      await enqueue(tx, {
+        orgId: DEMO_ORG_ID,
+        submissionId: sub.id,
+        key: `${sub.id}:bank_change_notice:${c.email}`,
+        to: c.email,
+        channel: "contact_on_file",
+        ...bankChangeNotice({ name: c.name, vendor: vendor.legalName, receivedAt: sub.createdAt }),
+      });
+    await tx.insert(auditLog).values({
+      orgId: DEMO_ORG_ID,
+      submissionId: sub.id,
+      actor: `requester:${form.contact_email}`,
+      action: "bank_change_received",
+      detail: { vendorId: vendor.id, runId: run.id, ruleSetVersion: rs.version, fixture: fixtureId, noticeSentTo: contacts.map((c) => c.email) },
     });
     return { submissionId: sub.id, runId: run.id };
   });
@@ -263,9 +389,15 @@ export async function getRunView(runId: string, afterSeq: number) {
     .select({ id: documents.id, slot: documents.slot, filename: documents.filename, mime: documents.mime })
     .from(documents)
     .where(and(eq(documents.submissionId, run.submissionId), eq(documents.attempt, run.attempt)));
+  const messages = await db
+    .select({ id: outbox.id, to: outbox.to, channel: outbox.channel, templateId: outbox.templateId, subject: outbox.subject, body: outbox.body, status: outbox.status, createdAt: outbox.createdAt, sentAt: outbox.sentAt })
+    .from(outbox)
+    .where(eq(outbox.submissionId, run.submissionId))
+    .orderBy(outbox.createdAt);
   const now = Date.now();
   return {
     now: new Date(now).toISOString(),
+    messages,
     run: {
       id: run.id,
       status: run.status,
@@ -305,11 +437,12 @@ export type RunView = NonNullable<Awaited<ReturnType<typeof getRunView>>>;
 export async function listSubmissions() {
   const db = await getDb();
   const subs = await db.select().from(submissions).where(eq(submissions.orgId, DEMO_ORG_ID)).orderBy(desc(submissions.createdAt)).limit(200);
-  const runRows = await db.select({ id: runs.id, submissionId: runs.submissionId, attempt: runs.attempt }).from(runs).where(eq(runs.orgId, DEMO_ORG_ID));
-  const latest = new Map<string, { id: string; attempt: number }>();
+  // The latest run per submission: a re-evaluation (a person entered a value) is a newer run for the same attempt.
+  const runRows = await db.select({ id: runs.id, submissionId: runs.submissionId, startedAt: runs.startedAt }).from(runs).where(eq(runs.orgId, DEMO_ORG_ID));
+  const latest = new Map<string, { id: string; startedAt: Date }>();
   for (const r of runRows) {
     const cur = latest.get(r.submissionId);
-    if (!cur || r.attempt > cur.attempt) latest.set(r.submissionId, r);
+    if (!cur || r.startedAt > cur.startedAt) latest.set(r.submissionId, r);
   }
   return subs.map((s) => ({
     id: s.id,

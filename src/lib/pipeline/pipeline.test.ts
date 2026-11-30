@@ -20,7 +20,7 @@ const form = newVendorForm.parse(F1.form);
 const files = fixtureFiles("F1");
 
 async function newSubmission(f = form, fl = files) {
-  const { token } = await createInvite({ ...F1.invite, createdBy: "test" });
+  const { token } = await createInvite({ ...F1.invite!, createdBy: "test" });
   return { token, ...(await createNewVendorSubmission(token, f, fl)) };
 }
 
@@ -77,7 +77,7 @@ describe("pipeline", () => {
   });
 
   it("refuses a file whose bytes aren't PDF/JPG/PNG, whatever its name", async () => {
-    const { token } = await createInvite({ ...F1.invite, createdBy: "test" });
+    const { token } = await createInvite({ ...F1.invite!, createdBy: "test" });
     const bad = [...files.slice(1), { slot: "gst_certificate", filename: "gst.pdf", bytes: Buffer.from("<html></html>") }];
     await expect(createNewVendorSubmission(token, form, bad)).rejects.toThrow(/isn't a PDF/);
   });

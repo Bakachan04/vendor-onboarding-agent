@@ -7,7 +7,7 @@ import { isIndia, type CheckContext, type CheckResult, type DocView } from "./ty
 const slotLabel = (slot: string) => (SLOTS as Record<string, { label: string }>)[slot]?.label ?? slot;
 
 export function requiredSlots(ctx: CheckContext): string[] {
-  if (!isIndia(ctx)) return ["bank_proof"];
+  if (ctx.submissionType === "bank_change" || !isIndia(ctx)) return ["bank_proof"];
   return [ctx.form.not_gst_registered ? "gst_declaration" : "gst_certificate", "pan_card", "bank_proof"];
 }
 

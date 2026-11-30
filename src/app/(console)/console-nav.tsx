@@ -4,9 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-// Only screens that exist are linked. Tasks, Vendors, Rules and Assumptions arrive on later days (SPEC.md §14).
+// Only screens that exist are linked. Vendors, Rules and Assumptions arrive on later days (SPEC.md §14).
 const LINKS = [
   { href: "/", label: "Submissions" },
+  { href: "/tasks", label: "Tasks" },
   { href: "/invites", label: "Invites" },
 ];
 

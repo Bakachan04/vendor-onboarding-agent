@@ -191,16 +191,26 @@ function bankFields(c: Ctx, type: "cheque" | "bank_letter"): Fields {
   } else {
     holder = labelled(c, ["Name of the Account Holder", "Account Holder Name", "Account Holder", "Account Name", "Name of Account Holder"], upperName);
   }
-  const bankLine = lineOf(c.layout, /\bbank\b/i);
-  const bankText = bankLine ? segments(bankLine).find((t) => /\bbank\b/i.test(t)) : undefined;
-  const bank = bankLine && bankText ? found(c, bankText.replace(/\s+/g, " ").trim(), bankLine.page, "first text naming a bank") : missing(c, "no line naming a bank");
+  // Bank name: a labelled value if the document has one (bank letters), else the shortest text naming a bank
+  // (a cheque's printed "HDFC BANK"), never a sentence that merely mentions "the bank".
+  let bank: Field = missing(c, "no text naming a bank");
+  const bankLabel = labelledValue(c.layout, ["Bank Name", "Name of the Bank", "Bank and Branch", "Bank"]);
+  if (bankLabel?.value && /\bbank\b/i.test(bankLabel.value)) bank = found(c, bankLabel.value.split(",")[0].trim(), bankLabel.page, `label “${bankLabel.label}”`);
+  else {
+    const named = c.layout.lines
+      .flatMap((l) => segments(l).map((t) => ({ t: t.replace(/\s+/g, " ").trim(), page: l.page })))
+      .filter((x) => /\bbank\b/i.test(x.t) && x.t.split(" ").length <= 6)
+      .sort((a, b) => a.t.length - b.t.length)[0];
+    if (named) bank = found(c, named.t, named.page, "shortest text naming a bank");
+  }
+  const branchLabel = type === "bank_letter" ? labelledValue(c.layout, ["Bank and Branch", "Branch Name", "Branch"]) : null;
   const branchLine = lineOf(c.layout, /\bbranch\b/i);
   const fields: Fields = {
     account_holder: holder,
     account_number: account,
     ifsc,
     bank_name: bank,
-    branch: branchLine ? found(c, branchLine.text, branchLine.page) : missing(c, "no line naming a branch"),
+    branch: branchLabel?.value ? found(c, branchLabel.value, branchLabel.page) : branchLine ? found(c, branchLine.text, branchLine.page) : missing(c, "no line naming a branch"),
   };
   if (type === "bank_letter") {
     const d = c.layout.text.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/) ?? c.layout.text.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\b/);

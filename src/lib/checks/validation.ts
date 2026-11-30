@@ -9,7 +9,8 @@ import { docFor, fieldOf, isIndia, type CheckContext, type CheckResult } from ".
 
 const skip = (checkId: string, title: string, why: string): CheckResult => ({ checkId, status: "skipped", title, explanation: why });
 
-const gstApplies = (ctx: CheckContext) => isIndia(ctx) && !ctx.form.not_gst_registered && !!ctx.form.gstin;
+const gstApplies = (ctx: CheckContext) => ctx.submissionType === "new" && isIndia(ctx) && !ctx.form.not_gst_registered && !!ctx.form.gstin;
+const FROM_MASTER = "Bank change: the vendor's identity comes from the vendor master, not from this request.";
 
 export function V1(ctx: CheckContext): CheckResult {
   const t = "GSTIN format";
@@ -60,6 +61,7 @@ export function V3(ctx: CheckContext): CheckResult {
 
 export function V4(ctx: CheckContext): CheckResult {
   const t = "PAN format";
+  if (ctx.submissionType === "bank_change") return skip("V4", t, FROM_MASTER);
   if (!isIndia(ctx)) return skip("V4", t, "Not an Indian vendor.");
   const ok = panFormatOk(ctx.form.pan);
   return {
@@ -75,6 +77,7 @@ export function V4(ctx: CheckContext): CheckResult {
 
 export function V5(ctx: CheckContext): CheckResult {
   const t = "PAN holder type matches entity type";
+  if (ctx.submissionType === "bank_change") return skip("V5", t, FROM_MASTER);
   if (!isIndia(ctx) || !panFormatOk(ctx.form.pan)) return skip("V5", t, "Skipped: no valid PAN (V4).");
   const want = ENTITY_PAN_TYPE[ctx.form.entity_type] ?? [];
   const ok = want.includes(ctx.form.pan[3]);
@@ -91,6 +94,7 @@ export function V5(ctx: CheckContext): CheckResult {
 
 export function V6(ctx: CheckContext): CheckResult {
   const t = "PAN 5th letter matches the name";
+  if (ctx.submissionType === "bank_change") return skip("V6", t, FROM_MASTER);
   if (!isIndia(ctx) || !panFormatOk(ctx.form.pan)) return skip("V6", t, "Skipped: no valid PAN (V4).");
   // The name on the PAN card is the PAN's own name; fall back to the typed legal name.
   const card = fieldOf(docFor(ctx, "pan_card"), "name");

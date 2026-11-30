@@ -4,6 +4,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { getDb, rowsOf, type DB } from "@/db/client";
 import { auditLog, checkResults, documents, jobs, runEvents, runs, submissions, tasks } from "@/db/schema";
+import { enqueue } from "@/lib/comms/outbox";
 import { STATUS } from "@/lib/status";
 import { STAGES, stageIndex, type StageOutcome } from "./stages";
 
@@ -191,6 +192,8 @@ async function recordOutcome(
       action: "stage_completed",
       detail: { runId: run.id, stage: job.stage, attempt: job.attempts, ms, checks: outcome.checks.length },
     });
+
+    for (const m of outcome.outbox ?? []) await enqueue(tx, { ...m, orgId: job.org_id, submissionId: run.submissionId, runId: run.id });
 
     for (const t of outcome.tasks ?? []) {
       await tx.insert(tasks).values({

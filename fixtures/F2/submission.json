@@ -1,5 +1,6 @@
 {
   "id": "F2",
+  "type": "new",
   "title": "Legitimate name mismatch — proprietorship, cheque is a phone photo",
   "expected": {
     "status": "Approved",

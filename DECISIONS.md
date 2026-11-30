@@ -364,3 +364,27 @@ Build: one org, so pooling is designed, not built. `org_id` everywhere, pooled v
 
 **Interview line.** "The approval you see is earned: three digital PDFs read exactly, a phone photo read by OCR and corroborated by the number the vendor typed twice, 35 checks, and the decision lists the checks that don't exist yet instead of pretending they passed."
 
+## 14. Day 4 build: the AI rung, the human rung, and bank changes
+
+**Scope.** Cross-reference, master checks, the decision engine and the master seed arrived on Day 3 (#13), so Day 4 is the two rungs above OCR, the bank-change path, and fixtures F3 and F4. Acceptance: F3 Rejected, F4 security review with the internal alert.
+
+**One AI client, and it is optional.** `src/lib/ai/client.ts` is the only code that can call a model (an architecture test fails the build if any other file references a model API). It refuses unless the document's SHA-256 is in `fixtures/manifest.json`; with no `GEMINI_API_KEY`/`GEMINI_MODEL` it reports "not configured"; every answer is parsed with a **strict** Zod schema (an extra key — say an injected `"decision": "approve"` — fails it), one retry, then a person. AI values go through the same validators as any read and are tagged `ai_fallback` (recognised, so they can confirm but never contradict on their own, #2). The model is given no tools. The provider is pluggable; Gemini's REST API is called with the key in a header, not the URL.
+
+**What escalates.** Only what failed: a required field missing after rungs 1–2, the document type when keyword scoring couldn't tell, and the account-number exception (#3) — an OCR account number that disagrees with the double-typed one goes to the AI rung even though it "passes" format. Each document's evidence says what the AI rung did: not needed, refused by the hash gate, not configured, filled which fields, or failed — so the cost and the privacy gate are visible per document.
+
+**The human rung asks the reviewer to type, not to compare.** For the account number the confirm task shows the image and asks the person to type the number they see; the server compares it with the double-typed one. The full number is never displayed, and "looks the same" can't be clicked through. Same value → confirmed (`human`, exact) → X8 PASS; different → X8 RISK. Every resolution records a reason code (`false_alarm_extraction` when our reader was wrong, `real_problem` when the document really differs) — the false-alarm data #9 needs.
+
+**Re-evaluation is a new run of the same attempt.** When a submission's last value task is resolved, a fresh run starts at Field validation. Intake, Document check and Extraction are carried over (results, events and jobs copied, marked "carried over") because the person's value doesn't change them; everything downstream re-runs against the documents as they now stand. The submission list follows the newest run. This is the "only dependent checks re-run" of §5 at stage granularity, which is simpler and still honest.
+
+**Bank changes.** `/update-bank` (passcode-gated like everything except invite capabilities) names the vendor by GSTIN; identity comes from the master. At intake, in one transaction: the submission, the standard receipt to the requester, and a notice to every contact on file. Identity-document checks (V1–V6, X1–X4, X6) report "skipped: identity from the vendor master"; X5 compares the account holder with the master's legal name; M4 (requester must be a known contact) is built; M2 ignores the vendor's own current account. Security review writes an internal alert to the outbox in the same transaction as the decision, and it opens with "Do not use any phone number or email from this submission" and names the contact on file to call.
+
+**Outbox now, sending later.** Receipts, bank-change notices and security alerts are real outbox rows with idempotency keys and stable Message-IDs, shown in the run view's Messages panel as "Queued". Sending is Day 5; nothing is emailed yet, and the panel says so.
+
+**Known limits, logged rather than hidden.**
+- The AI client has a timeout and one retry but no concurrency cap, 429 backoff or daily budget yet (§12 scalability); those land with the dashboard's AI-calls metric.
+- Nothing has run against a real Gemini key: the rung is tested with an injected provider. `fixtures:test` passes without a key; "with the key" needs a free AI Studio key and model ID in Vercel.
+- Assumption 12: the bank-change form says when a GSTIN doesn't match a vendor.
+- F4's bank letter is dated 24/11/2026; D4 will call it stale after three months, which doesn't change F4's outcome (RISK outranks FIXABLE), but `fixtures:generate` should move the date before then.
+
+**Interview line.** "The model is the third rung of four and it can't decide anything: only our own fixture files can reach it, its answers are schema-checked and validated like any OCR read, and when it isn't there — no key, quota, or a real vendor's document — a person reads the value, and the reviewer has to type it, not just agree."
+

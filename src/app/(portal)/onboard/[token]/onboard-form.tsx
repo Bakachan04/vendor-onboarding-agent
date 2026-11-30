@@ -23,14 +23,14 @@ const ALLOWED = ["application/pdf", "image/jpeg", "image/png"];
 const PDF_TOO_BIG = (size: number) =>
   `This PDF is ${bytes(size)} and the limit is 4 MB. PDFs can't be shrunk here: save it again at a smaller size (most PDF apps have "Reduce file size"), or upload a photo of the page instead.`;
 
-type Slot = "gst_certificate" | "gst_declaration" | "pan_card" | "bank_proof" | "msme_certificate";
+export type Slot = "gst_certificate" | "gst_declaration" | "pan_card" | "bank_proof" | "msme_certificate";
 type Errors = Record<string, string>;
 
 function bytes(n: number) {
   return n < 1_000_000 ? `${Math.max(1, Math.round(n / 1000))} KB` : `${(n / 1_000_000).toFixed(1)} MB`;
 }
 
-function FileSlot({
+export function FileSlot({
   slot,
   label,
   hint,

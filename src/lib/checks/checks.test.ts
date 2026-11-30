@@ -61,6 +61,7 @@ function ctx(over: Partial<TypedForm>, docs: DocView[]): CheckContext {
     params: { ...DEFAULT_PARAMS, auto_approve: "on" },
     ruleSetVersion: 2,
     invite: { contactEmail: "accounts@greenleaf.example", contactName: "A" },
+    vendor: null,
     master: [],
     accountHmacs: [],
     isFixture: false,
