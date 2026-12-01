@@ -157,7 +157,7 @@ export function instructionHits(text: string, extra: string[] = []): string[] {
   return [...new Set([...INSTRUCTION_PHRASES_MIN, ...extra].map(squash))].filter((p) => t.includes(p));
 }
 
-type ScanLike = { hidden: { text: string; why?: string; page: number }[]; ocrLayer: { text: string; why?: string; page: number }[]; ms: number; visible: number };
+type ScanLike = { hidden: { text: string; why?: string; page: number }[]; ocrLayer: { text: string; why?: string; page: number }[]; ms: number; visible: number; unreliable?: string };
 
 /**
  * D5 — RISK, locked: (a) an instruction-style phrase anywhere (visible, hidden or an OCR layer), or (b) hidden text
@@ -165,6 +165,15 @@ type ScanLike = { hidden: { text: string; why?: string; page: number }[]; ocrLay
  */
 export function D5(slot: string, scan: ScanLike | null, visibleText: string, extraPhrases: string[] = []): CheckResult {
   const base = { checkId: `D5.${slot}`, title: `No hidden instructions or IDs: ${slotLabel(slot)}` };
+  if (scan?.unreliable)
+    return {
+      ...base,
+      status: "warn",
+      class: "UNCONFIRMED",
+      explanation: `The integrity scan couldn't run: ${scan.unreliable}. Nothing was excluded from reading and nothing is accused; a person looks at the document for hidden text instead.`,
+      evidence: { scan: `${scan.ms} ms`, reason: scan.unreliable },
+      tasks: [{ kind: "confirm_value", title: `Integrity scan couldn't run on the ${slotLabel(slot).toLowerCase()}: check it for hidden text by eye`, payload: { slot, field: "integrity" } }],
+    };
   const all = [visibleText, ...(scan?.hidden ?? []).map((r) => r.text), ...(scan?.ocrLayer ?? []).map((r) => r.text)].join("\n");
   const phrases = instructionHits(all, extraPhrases);
   const vis = squash(visibleText).replace(/\s/g, "");
@@ -211,6 +220,7 @@ export function D5(slot: string, scan: ScanLike | null, visibleText: string, ext
 export function D6(slot: string, scan: ScanLike | null, visibleText: string): CheckResult {
   const base = { checkId: `D6.${slot}`, title: `Hidden text without meaning: ${slotLabel(slot)}` };
   if (!scan) return { ...base, status: "skipped", explanation: "An image has no text layer to scan." };
+  if (scan.unreliable) return { ...base, status: "skipped", explanation: `Skipped: the scan couldn't run (${scan.unreliable}); D5 routes it to a person.` };
   const vis = squash(visibleText).replace(/\s/g, "");
   const other = scan.hidden.filter((r) => {
     const t = r.text.trim();

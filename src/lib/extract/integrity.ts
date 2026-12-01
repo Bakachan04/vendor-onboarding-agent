@@ -25,6 +25,8 @@ export type IntegrityScan = {
   ocrLayer: ScanRun[];
   hiddenKeys: string[]; // page:index of every run extraction must ignore (hidden + OCR layer)
   ms: number;
+  /** Set when the scan can't be trusted (the renderer drew no text at all): nothing is excluded or flagged. */
+  unreliable?: string;
 };
 
 type Item = { str: string; transform: number[]; width: number; height: number };
@@ -117,5 +119,18 @@ export async function scanIntegrity(bytes: Uint8Array): Promise<IntegrityScan> {
     });
   }
   await pdf.cleanup?.();
+  // Fail safe: a document whose text the renderer didn't draw at all (missing fonts, an odd PDF) would otherwise look
+  // like "everything is hidden". Say the scan couldn't run instead of accusing the document, and hide nothing.
+  const drawable = hidden.filter((r) => !r.why?.startsWith("font size") && r.why !== "outside the page").length;
+  if (visible === 0 && drawable >= 5)
+    return {
+      pages: pdf.numPages,
+      visible: 0,
+      hidden: [],
+      ocrLayer: [],
+      hiddenKeys: [],
+      ms: Date.now() - started,
+      unreliable: `the renderer drew none of the ${drawable} text runs, so visibility couldn't be measured`,
+    };
   return { pages: pdf.numPages, visible, hidden, ocrLayer, hiddenKeys: [...hidden, ...ocrLayer].map((r) => r.key), ms: Date.now() - started };
 }

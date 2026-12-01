@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
   env: { CODE_SHA: codeSha() },
   // Native or worker-thread packages run from node_modules, not the bundle: PGlite (local DB), tesseract.js
   // (spawns a worker script + WASM core), @napi-rs/canvas (native .node binary used to render scanned PDF pages).
-  serverExternalPackages: ["@electric-sql/pglite", "tesseract.js", "tesseract.js-core", "@napi-rs/canvas", "nodemailer"],
+  serverExternalPackages: ["@electric-sql/pglite", "tesseract.js", "tesseract.js-core", "@napi-rs/canvas", "nodemailer", "unpdf", "pdfjs-dist"],
   // Files read from disk at runtime, which tracing can't see through dynamic paths: the bundled English OCR model
   // (no external call, SPEC.md §11), tesseract's worker script and WASM core, and the committed fixtures ("Run a sample").
   outputFileTracingIncludes: {
@@ -27,6 +27,12 @@ const nextConfig: NextConfig = {
       // The worker script is spawned by path, so tracing can't see what it requires: list its dependencies.
       "./node_modules/{bmp-js,idb-keyval,is-url,node-fetch,whatwg-url,tr46,webidl-conversions,regenerator-runtime,wasm-feature-detect,zlibjs}/**",
       "./fixtures/**",
+      // pdf.js's own font data: our PDFs use the standard 14 fonts unembedded, and a Linux function has no system
+      // fonts, so without these the renderer draws no text at all (found on the first Day 6 deploy, DECISIONS #16).
+      "./node_modules/pdfjs-dist/standard_fonts/**",
+      "./node_modules/pdfjs-dist/cmaps/**",
+      "./node_modules/pdfjs-dist/wasm/**",
+      "./node_modules/pdfjs-dist/package.json",
       // Read at runtime: the assumptions page renders SPEC.md §1; demo reset reseeds from rules/ and data/.
       "./SPEC.md",
       "./rules/**",

@@ -28,16 +28,24 @@ type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
 
 // ---------- extraction cache: the same file is never read twice ----------
 
+/**
+ * Bump when reading or scanning changes, so a fix never serves a read made by the old code. v2: pdf.js renders with
+ * its own font data (v1 relied on system fonts, which a Linux function doesn't have).
+ */
+export const READER_VERSION = 2;
+
 export async function cachedRead(db: DB, sha256: string, slot: string): Promise<DocRead | null> {
   const [row] = await db.select().from(extractionCache).where(and(eq(extractionCache.sha256, sha256), eq(extractionCache.docType, slot)));
-  return row ? { ...(row.result as DocRead), cached: true } : null;
+  const result = row?.result as (DocRead & { readerVersion?: number }) | undefined;
+  return result && result.readerVersion === READER_VERSION ? { ...result, cached: true } : null;
 }
 
 export async function cacheRead(db: DB, sha256: string, slot: string, read: DocRead) {
   // Only machine reads are cached: never a value a person typed, never a copy carried from an earlier attempt.
   if (read.carriedFromAttempt || Object.values(read.fields ?? {}).some((f) => f.method === "human")) return;
-  const { cached: _c, ...result } = read;
+  const { cached: _c, ...rest } = read;
   void _c;
+  const result = { ...rest, readerVersion: READER_VERSION };
   await db
     .insert(extractionCache)
     .values({ sha256, docType: slot, result, method: read.method })
