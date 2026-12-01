@@ -19,7 +19,7 @@ async function main() {
 
   const started = Date.now();
   const r = await extractWithVision({ sha256: sha256Hex(bytes), bytes, mime: "image/jpeg", docLabel: "cancelled cheque", fields });
-  console.log(`1. Fixture photo → outcome: ${r.outcome}, calls: ${r.calls}, provider: ${r.provider ?? "-"}, ${Date.now() - started} ms`);
+  console.log(`1. Fixture photo → outcome: ${r.outcome}${r.detail ? ` (${r.detail})` : ""}, calls: ${r.calls}, provider: ${r.provider ?? "-"}, ${Date.now() - started} ms`);
   console.log("   values:", r.value);
   const expected = { account_number: "30418257716", ifsc: "SBIN0001110", account_holder: "RAKESH SHARMA" };
   const v = (r.value ?? {}) as Record<string, string | null>;

@@ -11,7 +11,7 @@ import { DOC_TYPE_LABEL, SLOT_ACCEPTS, type DocType } from "./classify";
 import { REQUIRED_FIELDS, extractFields } from "./fields";
 import type { ReadResult } from "./read";
 
-export type LadderNote = { needed: string[]; outcome: AiOutcome | "not_needed"; calls: number; provider?: string; filled: string[]; classifiedByAi?: boolean };
+export type LadderNote = { needed: string[]; outcome: AiOutcome | "not_needed"; calls: number; provider?: string; filled: string[]; classifiedByAi?: boolean; detail?: string };
 
 const VALIDATORS: Record<string, (v: string) => boolean> = {
   gstin: gstinValid,
@@ -74,7 +74,7 @@ export async function escalate(args: {
       filled.push(f);
     }
   }
-  return { read: strip(read), note: { needed, outcome: r.outcome, calls, provider: r.provider, filled, classifiedByAi } };
+  return { read: strip(read), note: { needed, outcome: r.outcome, calls, provider: r.provider, filled, classifiedByAi, detail: r.detail } };
 }
 
 /** The stored read never carries the raw layout (it can be large); fields and stats are what checks use. */

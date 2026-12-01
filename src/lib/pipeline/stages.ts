@@ -117,7 +117,7 @@ function ladderText(read: DocRead): string {
     case "not_configured":
       return ` ${what} needed the AI rung, which isn't configured (no AI key): a person takes it.`;
     default:
-      return ` ${what} needed the AI rung, which failed (${l.outcome}, ${l.calls} call${l.calls === 1 ? "" : "s"}): a person takes it.`;
+      return ` ${what} needed the AI rung, which failed (${l.detail ?? l.outcome}; ${l.calls} call${l.calls === 1 ? "" : "s"}): a person takes it.`;
   }
 }
 

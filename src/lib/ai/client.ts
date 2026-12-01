@@ -15,6 +15,13 @@ export interface VisionProvider {
   generate(input: VisionInput, signal?: AbortSignal): Promise<string>; // raw JSON text from the model
 }
 
+/** A provider error that says to come back later (rate limit or overload): retried with backoff, §12. */
+export class TransientAiError extends Error {
+  constructor(public status: number) {
+    super(`HTTP ${status}`);
+  }
+}
+
 export class HashGateRefused extends Error {
   constructor(sha256: string) {
     super(`AI refused: ${sha256.slice(0, 12)}… isn't a committed fixture file (fixtures/manifest.json).`);
@@ -48,6 +55,7 @@ function geminiFromEnv(): VisionProvider | null {
           // No tools: the model can only answer.
         }),
       });
+      if (res.status === 429 || res.status === 503) throw new TransientAiError(res.status);
       if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
       const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
       return j.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
@@ -64,14 +72,26 @@ const provider = () => (override !== undefined ? override : geminiFromEnv());
 export const aiConfigured = () => !!provider();
 
 const TIMEOUT_MS = 20_000;
+const BACKOFF_MS = [1_500, 4_000]; // between tries when the provider is rate-limited or overloaded (429 / 503)
+let sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export function setSleepForTests(fn: (ms: number) => Promise<unknown>) {
+  sleep = fn as typeof sleep;
+}
 
-async function callValidated<T>(sha256: string, input: VisionInput, schema: z.ZodType<T>, signal?: AbortSignal): Promise<{ outcome: AiOutcome; value: T | null; calls: number; provider?: string }> {
+/**
+ * Two kinds of retry, kept apart: an answer that fails the schema gets exactly one more try (CLAUDE.md); a provider
+ * that says "busy" (429 / 503) gets up to two more, with backoff. Anything else fails fast, and a person takes over.
+ */
+async function callValidated<T>(sha256: string, input: VisionInput, schema: z.ZodType<T>, signal?: AbortSignal): Promise<{ outcome: AiOutcome; value: T | null; calls: number; provider?: string; detail?: string }> {
   if (!isManifestHash(sha256)) return { outcome: "refused_hash_gate", value: null, calls: 0 };
   const p = provider();
   if (!p) return { outcome: "not_configured", value: null, calls: 0 };
   let calls = 0;
+  let invalid = 0;
+  let busy = 0;
   let last: AiOutcome = "error";
-  for (let attempt = 0; attempt < 2; attempt++) {
+  let detail: string | undefined;
+  while (invalid < 2 && busy <= BACKOFF_MS.length) {
     calls++;
     try {
       const timeout = AbortSignal.timeout(TIMEOUT_MS);
@@ -79,12 +99,27 @@ async function callValidated<T>(sha256: string, input: VisionInput, schema: z.Zo
       const parsed = schema.safeParse(JSON.parse(raw));
       if (parsed.success) return { outcome: "ok", value: parsed.data, calls, provider: p.name };
       last = "invalid_response";
+      invalid++;
     } catch (e) {
       if (signal?.aborted) throw e;
-      last = e instanceof SyntaxError ? "invalid_response" : "error";
+      if (e instanceof TransientAiError) {
+        last = "error";
+        detail = `${e.message} (provider busy) after ${busy + 1} tr${busy ? "ies" : "y"}`;
+        if (busy < BACKOFF_MS.length) await sleep(BACKOFF_MS[busy]);
+        busy++;
+        continue;
+      }
+      if (e instanceof SyntaxError) {
+        last = "invalid_response";
+        invalid++;
+        continue;
+      }
+      last = "error";
+      detail = e instanceof Error ? e.message : String(e);
+      break;
     }
   }
-  return { outcome: last, value: null, calls, provider: p.name };
+  return { outcome: last, value: null, calls, provider: p.name, detail };
 }
 
 /** Rung 3: read the named fields from a fixture document. Values are strings or null; nothing else is accepted. */

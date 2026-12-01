@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import manifest from "../../../fixtures/manifest.json";
-import { setVisionProviderForTests, type VisionProvider } from "@/lib/ai/client";
+import { setSleepForTests, setVisionProviderForTests, TransientAiError, type VisionProvider } from "@/lib/ai/client";
 import { X8 } from "@/lib/checks/crossref";
 import type { CheckContext, DocRead } from "@/lib/checks/types";
 import { DEFAULT_PARAMS } from "@/lib/rules/params";
@@ -112,6 +112,33 @@ describe("AI output is untrusted (Zod, one retry, then a person)", () => {
     setVisionProviderForTests(spy([`{"account_number":"12AB"}`]));
     const { read } = await run(chequeRead(null), FIXTURE_SHA);
     expect(read.fields.account_number.found).toBe(false);
+  });
+});
+
+describe("a busy provider (429 / 503) is retried with backoff, §12", () => {
+  it("two 503s then an answer → filled after 3 calls, waiting 1.5 s and 4 s", async () => {
+    const waits: number[] = [];
+    setSleepForTests(async (ms) => void waits.push(ms));
+    let n = 0;
+    setVisionProviderForTests({
+      name: "busy",
+      async generate() {
+        if (n++ < 2) throw new TransientAiError(503);
+        return `{"account_number":"${typed}"}`;
+      },
+    });
+    const { note } = await run(chequeRead(null), FIXTURE_SHA);
+    expect(note).toMatchObject({ outcome: "ok", calls: 3, filled: ["account_number"] });
+    expect(waits).toEqual([1500, 4000]);
+  });
+
+  it("still busy after the backoff → a person takes it, and the evidence says why", async () => {
+    setSleepForTests(async () => {});
+    setVisionProviderForTests({ name: "busy", async generate() { throw new TransientAiError(429); } });
+    const { note } = await run(chequeRead(null), FIXTURE_SHA);
+    expect(note.outcome).toBe("error");
+    expect(note.calls).toBe(3);
+    expect(note.detail).toMatch(/HTTP 429/);
   });
 });
 

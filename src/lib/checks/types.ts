@@ -45,7 +45,7 @@ export type DocRead = {
   textLayer?: { chars: number; rotatedRuns: number };
   ms: number;
   /** What the rungs above OCR did for this document (AI: fixtures only; then a person). */
-  ladder?: { needed: string[]; outcome: string; calls: number; provider?: string; filled: string[]; classifiedByAi?: boolean };
+  ladder?: { needed: string[]; outcome: string; calls: number; provider?: string; filled: string[]; classifiedByAi?: boolean; detail?: string };
   /** Set on a document copied unchanged into a resubmission: its read is reused, never re-run. */
   carriedFromAttempt?: number;
   /** Read from the extraction cache: the same file was read before (SPEC.md §13); shown with a badge. */
