@@ -8,13 +8,13 @@ export default function ConsoleLayout({ children }: LayoutProps<"/">) {
     <div className="flex min-h-full flex-1 flex-col">
       <DemoBanner />
       <header className="bg-sidebar text-sidebar-foreground">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-8 px-6">
-          <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight text-sidebar-primary">
+        <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-x-8 gap-y-1 px-6 py-2">
+          <Link href="/" className="flex shrink-0 items-center gap-2.5 font-semibold tracking-tight whitespace-nowrap text-sidebar-primary">
             <span aria-hidden className="grid size-6 place-items-center rounded-md bg-sidebar-primary text-[11px] font-bold text-sidebar-primary-foreground">
               VO
             </span>
             Vendor Onboarding
-            <span className="font-normal text-sidebar-foreground/60">· Procurement</span>
+            <span className="hidden font-normal text-sidebar-foreground/60 sm:inline">· Procurement</span>
           </Link>
           <ConsoleNav />
         </div>

@@ -8,7 +8,9 @@ import { checkResults, documentBlobs, documents, runs, submissions, tasks } from
 import { unaffected } from "@/lib/checks/deps";
 import { loadCheckContext } from "@/lib/checks/context";
 import { X1, X2, X3, X4, X5, X6, X6entity, X7, X8, effectiveRecord } from "@/lib/checks/crossref";
-import { D1, D2, D3, D4 } from "@/lib/checks/documents";
+import { D1, D2, D3, D4, D5, D6 } from "@/lib/checks/documents";
+import { scanIntegrity } from "@/lib/extract/integrity";
+import { cacheRead, cachedRead } from "@/lib/lifecycle";
 import { M1, M2, M3, M4, M5, M6, M7 } from "@/lib/checks/master";
 import type { CheckResult, DocRead, TaskSpec } from "@/lib/checks/types";
 import { VALIDATION_CHECKS } from "@/lib/checks/validation";
@@ -42,6 +44,8 @@ export interface StageOutcome {
   outbox?: OutboxMessage[];
   /** Submission fields written with the decision (e.g. the hash of a new resubmit link). */
   submissionPatch?: { resubmitToken?: string | null; resubmitExpiresAt?: Date | null };
+  /** An approved new vendor joins the vendor master in the same transaction (not bank-verified, payments blocked). */
+  approvedVendor?: { record: import("@/lib/checks/types").TypedForm; storedBank: { account_number_enc: string; account_last4: string }; sponsorName: string | null; freeMail: string[] };
 }
 
 export interface StageDef {
@@ -124,13 +128,15 @@ function extractionCheck(slot: string, filename: string, read: DocRead): StageCh
     read.method === "text_layer"
       ? `Read from the PDF's text layer (${read.textLayer?.chars ?? 0} characters; no OCR, no AI).`
       : `Read by local OCR (tesseract.js, bundled English model): ${read.ocr?.words} words, mean confidence ${read.ocr?.meanConfidence}, ${read.ocr?.ms} ms.`;
+  const cached = read.cached ? " Cached: this exact file (same SHA-256) was read before, so nothing was re-read now." : "";
   return {
     checkId: `E.${slot}`,
     status: missing.length ? "info" : "pass",
     title: `Extracted: ${read.extractedAs ? DOC_TYPE_LABEL[read.extractedAs] : filename}`,
-    explanation: `${how} ${found.length} of ${found.length + missing.length} fields found.${ladderText(read)}${read.method === "text_layer" ? " Hidden-text filtering (integrity scan) arrives on Day 6; until then every upright text run is read." : ""}`,
+    explanation: `${how}${cached} ${found.length} of ${found.length + missing.length} fields found.${ladderText(read)}${read.method === "text_layer" && read.integrity ? ` Visible text only: the integrity scan excluded ${read.integrity.hiddenKeys.length} hidden run${read.integrity.hiddenKeys.length === 1 ? "" : "s"}.` : ""}`,
     evidence: {
       method: read.method,
+      cached: read.cached ? true : null,
       aiRung: read.ladder ? `${read.ladder.outcome}${read.ladder.calls ? ` (${read.ladder.calls} call${read.ladder.calls > 1 ? "s" : ""})` : ""}` : null,
       fieldMethods: Object.fromEntries(Object.entries(read.fields).filter(([, f]) => f.found && f.method !== read.method).map(([k, f]) => [k, f.method])),
       fields: Object.fromEntries(Object.entries(read.fields).map(([k, f]) => [k, f.found ? (k === "account_number" ? `••••${f.value!.slice(-4)}` : f.value) : `(not found: ${f.note})`])),
@@ -183,14 +189,26 @@ export const STAGES: StageDef[] = [
         const prior = d.extraction as DocRead | null;
         if (prior?.carriedFromAttempt && k) {
           // Unchanged since the last attempt: its read and checks stand.
-          for (const id of [`D0.${d.slot}`, `D2.${d.slot}`]) {
+          for (const id of [`D0.${d.slot}`, `D2.${d.slot}`, `D5.${d.slot}`, `D6.${d.slot}`]) {
             const p = k.prev.get(id);
             if (p) checks.push(carried(p, k));
           }
           continue;
         }
-        // Digital PDFs: the text layer is cheap, so classify now. Images and scans wait for OCR (Extraction).
-        const read = d.mime === "application/pdf" ? await readTextLayer(await blobOf(ctx.db, d.sha256), d.slot) : null;
+        // Digital PDFs: the integrity scan first (which runs can a reader see?), then the visible text layer only.
+        // Images and scans wait for OCR (Extraction).
+        // The same file read before (cache, keyed by SHA-256) is reused, scan included, and labelled as cached.
+        const hit = d.mime === "application/pdf" ? await cachedRead(ctx.db, d.sha256, d.slot) : null;
+        if (hit?.integrity && hit.method === "text_layer") {
+          checks.push(D5(d.slot, hit.integrity, hit.visibleText ?? ""), D6(d.slot, hit.integrity, hit.visibleText ?? ""));
+          await ctx.db.update(documents).set({ extraction: hit, classifiedType: hit.classification.type }).where(eq(documents.id, d.id));
+          checks.push(D2({ id: d.id, slot: d.slot, filename: d.filename, sha256: d.sha256, mime: d.mime, read: hit }));
+          continue;
+        }
+        const bytes = d.mime === "application/pdf" ? await blobOf(ctx.db, d.sha256) : null;
+        const scan = bytes ? await scanIntegrity(bytes) : null;
+        const read = bytes && scan ? await readTextLayer(bytes, d.slot, scan.hiddenKeys) : null;
+        if (scan) checks.push(D5(d.slot, scan, read?.layout.text ?? ""), D6(d.slot, scan, read?.layout.text ?? ""));
         checks.push({
           checkId: `D0.${d.slot}`,
           status: "pass",
@@ -199,11 +217,10 @@ export const STAGES: StageDef[] = [
           evidence: { detectedType: d.mime, bytes: d.size },
         });
         if (!read) continue;
-        const r = toRead(read);
+        const r = { ...toRead(read), integrity: scan ?? undefined, visibleText: read.layout.text };
         await ctx.db.update(documents).set({ extraction: r, classifiedType: r.classification.type }).where(eq(documents.id, d.id));
         checks.push(D2({ id: d.id, slot: d.slot, filename: d.filename, sha256: d.sha256, mime: d.mime, read: r }));
       }
-      checks.push(stub("D5-D6", "Integrity scan", "Which text runs are visible; hidden text with meaning (instructions, a second GSTIN).", "Day 6"));
       return { checks };
     },
   },
@@ -226,7 +243,22 @@ export const STAGES: StageDef[] = [
       const checks: StageCheck[] = [];
       // Rungs 1–2: the text layer was read in Stage 2; images and scans are OCR'd here. A digital PDF that
       // Stage 2 couldn't classify is re-read (cheap) so the AI classifier's answer can drive extraction.
-      const firstRead = !stored ? await readDocument(bytes, { slot: d.slot, signal: ctx.signal }) : !stored.classification.type ? ((await readTextLayer(bytes, d.slot)) ?? stored) : stored;
+      const hit = !stored ? await cachedRead(ctx.db, d.sha256, d.slot) : null;
+      if (hit) {
+        // Read before (same SHA-256): no OCR, no AI call this time.
+        await ctx.db.update(documents).set({ extraction: hit, classifiedType: hit.classification.type }).where(eq(documents.id, d.id));
+        const view = { id: d.id, slot: d.slot, filename: d.filename, sha256: d.sha256, mime: d.mime, read: hit };
+        const out: StageCheck[] = [D2(view)];
+        if (hit.extractedAs) out.push(extractionCheck(d.slot, d.filename, hit));
+        out.push(D3(view, cctx));
+        if (d.slot === "bank_proof") out.push(D4(view, cctx));
+        return { checks: out };
+      }
+      const firstRead = !stored
+        ? await readDocument(bytes, { slot: d.slot, signal: ctx.signal })
+        : !stored.classification.type
+          ? ((await readTextLayer(bytes, d.slot, stored.integrity?.hiddenKeys)) ?? stored)
+          : stored;
       // Rung 3: AI, fixture files only, only for what failed. Rung 4 (a person) is what D3 / X8 route to.
       const { read: laddered, note } = await escalate({
         read: firstRead,
@@ -237,13 +269,16 @@ export const STAGES: StageDef[] = [
         typedAccount: d.slot === "bank_proof" ? cctx.form.account_number : undefined,
         signal: ctx.signal,
       });
-      const read: DocRead = { ...laddered, ladder: note };
+      const read: DocRead = { ...laddered, ladder: note, integrity: stored?.integrity, visibleText: stored?.visibleText, ...(stored?.cached ? { cached: true } : {}) };
       await ctx.db.update(documents).set({ extraction: read, classifiedType: read.classification.type }).where(eq(documents.id, d.id));
+      await cacheRead(ctx.db, d.sha256, d.slot, read);
       if (!stored || note.classifiedByAi) checks.push(D2({ id: d.id, slot: d.slot, filename: d.filename, sha256: d.sha256, mime: d.mime, read }));
       const view = { id: d.id, slot: d.slot, filename: d.filename, sha256: d.sha256, mime: d.mime, read };
       if (read.extractedAs) checks.push(extractionCheck(d.slot, d.filename, read));
       checks.push(D3(view, cctx));
       if (d.slot === "bank_proof") checks.push(D4(view, cctx));
+      // Images and scans have no text layer to scan, but instruction phrases count in any text we read (D5 a).
+      if (!stored && "layout" in firstRead && firstRead.method === "ocr") checks.push(D5(d.slot, null, firstRead.layout.text));
       return { checks };
     },
   },
@@ -352,6 +387,12 @@ export const STAGES: StageDef[] = [
         });
         decision.nextAction = "The vendor has an email listing each item, with a one-time resubmit link. Their resubmission starts a new attempt; only what changed is re-checked.";
       }
+      let approvedVendor: StageOutcome["approvedVendor"];
+      if (decision.status === STATUS.approved && cctx.submissionType === "new") {
+        const [sub] = await ctx.db.select().from(submissions).where(eq(submissions.id, ctx.submissionId));
+        const bank = (sub.form as { bank: { account_number_enc: string; account_last4: string } }).bank;
+        approvedVendor = { record, storedBank: bank, sponsorName: cctx.invite?.sponsorName ?? null, freeMail: cctx.params.free_mail_domains };
+      }
       if (decision.status === STATUS.approved) {
         if (cctx.submissionType === "new")
           out.push({
@@ -367,7 +408,7 @@ export const STAGES: StageDef[] = [
           ...procurementApproved({ vendor: vendorName, submissionId: ctx.submissionId, notes: decision.notes.map((n) => `${n.checkId}: ${n.title}`), autoApproved: cctx.params.auto_approve === "on" }),
         });
       }
-      return { checks: [], decision, tasks: decision.tasks, outbox: out, submissionPatch };
+      return { checks: [], decision, tasks: decision.tasks, outbox: out, submissionPatch, approvedVendor };
     },
   },
   {

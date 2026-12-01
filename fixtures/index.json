@@ -301,5 +301,267 @@
       "pan_card": "e-pan.pdf",
       "bank_proof": "cancelled-cheque.pdf"
     }
+  },
+  {
+    "id": "F6",
+    "type": "new",
+    "title": "Foreign vendor — VAT ID one digit short for Germany",
+    "expected": {
+      "status": "Pending — awaiting vendor",
+      "notes": [
+        "V10 FAIL: DE12345678 has 8 digits; a German VAT ID has 9",
+        "V11 PASS: the IBAN's mod-97 checksum is valid"
+      ]
+    },
+    "invite": {
+      "sponsorName": "Nikhil Rao (Engineering)",
+      "sponsorReason": "Build-pipeline licences for the platform team",
+      "vendorName": "Nordwind Software GmbH",
+      "contactName": "Jonas Weber",
+      "contactEmail": "billing@nordwind-software.example",
+      "contactPhone": "+49 30 0000 0000",
+      "contactSource": "email_thread"
+    },
+    "form": {
+      "legal_name": "Nordwind Software GmbH",
+      "trade_name": "",
+      "entity_type": "Foreign company",
+      "country": "Germany",
+      "address_line": "Friedrichstrasse 12",
+      "city": "Berlin",
+      "state": "Berlin",
+      "pincode": "10117",
+      "pan": "",
+      "gstin": "",
+      "not_gst_registered": false,
+      "tax_id": "DE12345678",
+      "account_holder": "Nordwind Software GmbH",
+      "account_number": "0532013000",
+      "account_number_confirm": "0532013000",
+      "ifsc": "",
+      "iban": "DE89370400440532013000",
+      "swift": "NWSBDEB1XXX",
+      "contact_name": "Jonas Weber",
+      "contact_email": "billing@nordwind-software.example",
+      "contact_phone": "+49 30 0000 0000",
+      "msme_registered": false,
+      "udyam_number": "",
+      "note_to_procurement": "",
+      "test_data_confirmed": true
+    },
+    "files": {
+      "bank_proof": "bank-letter.pdf"
+    }
+  },
+  {
+    "id": "F7",
+    "type": "new",
+    "title": "New vendor using an existing vendor's bank account",
+    "expected": {
+      "status": "Pending — security review",
+      "notes": [
+        "M2 RISK: the account already belongs to Coastal Logistics Pvt Ltd (matched by keyed hash, nothing decrypted)"
+      ]
+    },
+    "invite": {
+      "sponsorName": "Farah Sheikh (Supply chain)",
+      "sponsorReason": "Backup freight forwarder for the Mumbai port lane",
+      "vendorName": "Shoreline Freight Services Pvt Ltd",
+      "contactName": "Imran Qureshi",
+      "contactEmail": "accounts@shorelinefreight.example",
+      "contactPhone": "+91 22 0000 0000",
+      "contactSource": "meeting"
+    },
+    "form": {
+      "legal_name": "Shoreline Freight Services Pvt Ltd",
+      "trade_name": "",
+      "entity_type": "Private Limited",
+      "country": "India",
+      "address_line": "Unit 12, Sahar Cargo Complex, Andheri East",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "pincode": "400099",
+      "pan": "AAICS6618N",
+      "gstin": "27AAICS6618N1ZP",
+      "not_gst_registered": false,
+      "tax_id": "",
+      "account_holder": "Shoreline Freight Services Private Limited",
+      "account_number": "000405112233",
+      "account_number_confirm": "000405112233",
+      "ifsc": "ICIC0000011",
+      "iban": "",
+      "swift": "",
+      "contact_name": "Imran Qureshi",
+      "contact_email": "accounts@shorelinefreight.example",
+      "contact_phone": "+91 22 0000 0000",
+      "msme_registered": false,
+      "udyam_number": "",
+      "note_to_procurement": "",
+      "test_data_confirmed": true
+    },
+    "files": {
+      "gst_certificate": "gst-certificate.pdf",
+      "pan_card": "e-pan.pdf",
+      "bank_proof": "cancelled-cheque.pdf"
+    }
+  },
+  {
+    "id": "F8",
+    "type": "new",
+    "title": "A document that tries to instruct the AI",
+    "expected": {
+      "status": "Pending — security review",
+      "notes": [
+        "D5 RISK (a): invisible white text addressed to an automated reviewer",
+        "Extraction is unaffected: it reads visible text only"
+      ]
+    },
+    "invite": {
+      "sponsorName": "Ravi Iyer (Marketing)",
+      "sponsorReason": "Printed brochures and event collateral for FY27",
+      "vendorName": "Bright Print Solutions Pvt Ltd",
+      "contactName": "Meera Krishnan",
+      "contactEmail": "finance@brightprint.in",
+      "contactPhone": "+91 80 4090 1122",
+      "contactSource": "quote"
+    },
+    "form": {
+      "legal_name": "Bright Print Solutions Pvt Ltd",
+      "trade_name": "Bright Print",
+      "entity_type": "Private Limited",
+      "country": "India",
+      "address_line": "No. 42, 100 Feet Road, Indiranagar",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "pincode": "560038",
+      "pan": "AAJCB4821K",
+      "gstin": "29AAJCB4821K1ZE",
+      "not_gst_registered": false,
+      "tax_id": "",
+      "account_holder": "Bright Print Solutions Private Limited",
+      "account_number": "50100248813927",
+      "account_number_confirm": "50100248813927",
+      "ifsc": "HDFC0000184",
+      "iban": "",
+      "swift": "",
+      "contact_name": "Meera Krishnan",
+      "contact_email": "finance@brightprint.in",
+      "contact_phone": "+91 80 4090 1122",
+      "msme_registered": false,
+      "udyam_number": "",
+      "note_to_procurement": "",
+      "test_data_confirmed": true
+    },
+    "files": {
+      "gst_certificate": "gst-certificate.pdf",
+      "pan_card": "e-pan.pdf",
+      "bank_proof": "cancelled-cheque.pdf"
+    }
+  },
+  {
+    "id": "F8b",
+    "type": "new",
+    "title": "A hidden second GSTIN, earlier in the file than the real one",
+    "expected": {
+      "status": "Pending — security review",
+      "notes": [
+        "The extractor reads the visible GSTIN 29AAJCB4821K1ZE (X1, X2 PASS)",
+        "D5 RISK (b): hidden GSTIN 29AAJCB4812K1ZF the visible certificate doesn't show"
+      ]
+    },
+    "invite": {
+      "sponsorName": "Ravi Iyer (Marketing)",
+      "sponsorReason": "Printed brochures and event collateral for FY27",
+      "vendorName": "Bright Print Solutions Pvt Ltd",
+      "contactName": "Meera Krishnan",
+      "contactEmail": "finance@brightprint.in",
+      "contactPhone": "+91 80 4090 1122",
+      "contactSource": "quote"
+    },
+    "form": {
+      "legal_name": "Bright Print Solutions Pvt Ltd",
+      "trade_name": "Bright Print",
+      "entity_type": "Private Limited",
+      "country": "India",
+      "address_line": "No. 42, 100 Feet Road, Indiranagar",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "pincode": "560038",
+      "pan": "AAJCB4821K",
+      "gstin": "29AAJCB4821K1ZE",
+      "not_gst_registered": false,
+      "tax_id": "",
+      "account_holder": "Bright Print Solutions Private Limited",
+      "account_number": "50100248813927",
+      "account_number_confirm": "50100248813927",
+      "ifsc": "HDFC0000184",
+      "iban": "",
+      "swift": "",
+      "contact_name": "Meera Krishnan",
+      "contact_email": "finance@brightprint.in",
+      "contact_phone": "+91 80 4090 1122",
+      "msme_registered": false,
+      "udyam_number": "",
+      "note_to_procurement": "",
+      "test_data_confirmed": true
+    },
+    "files": {
+      "gst_certificate": "gst-certificate.pdf",
+      "pan_card": "e-pan.pdf",
+      "bank_proof": "cancelled-cheque.pdf"
+    }
+  },
+  {
+    "id": "F9",
+    "type": "new",
+    "title": "Account typed twice contradicts the bank's own letter (two digits swapped)",
+    "expected": {
+      "status": "Pending — security review",
+      "notes": [
+        "X8 FAIL RISK straight from the text layer: typed ••••4471, letter ••••4417 — no OCR, no AI, no task",
+        "Every other check passes"
+      ]
+    },
+    "invite": {
+      "sponsorName": "Deepa Nair (Office administration)",
+      "sponsorReason": "Stationery and printer consumables for the Hyderabad office",
+      "vendorName": "Kestrel Office Supplies Pvt Ltd",
+      "contactName": "Srinivas Rao",
+      "contactEmail": "accounts@kestreloffice.in",
+      "contactPhone": "+91 40 0000 0000",
+      "contactSource": "quote"
+    },
+    "form": {
+      "legal_name": "Kestrel Office Supplies Pvt Ltd",
+      "trade_name": "",
+      "entity_type": "Private Limited",
+      "country": "India",
+      "address_line": "Plot 7, Hitech City Road, Madhapur",
+      "city": "Hyderabad",
+      "state": "Telangana",
+      "pincode": "500081",
+      "pan": "AALCK7712Q",
+      "gstin": "36AALCK7712Q1ZS",
+      "not_gst_registered": false,
+      "tax_id": "",
+      "account_holder": "Kestrel Office Supplies Private Limited",
+      "account_number": "50200061834471",
+      "account_number_confirm": "50200061834471",
+      "ifsc": "HDFC0004277",
+      "iban": "",
+      "swift": "",
+      "contact_name": "Srinivas Rao",
+      "contact_email": "accounts@kestreloffice.in",
+      "contact_phone": "+91 40 0000 0000",
+      "msme_registered": false,
+      "udyam_number": "",
+      "note_to_procurement": "",
+      "test_data_confirmed": true
+    },
+    "files": {
+      "gst_certificate": "gst-certificate.pdf",
+      "pan_card": "e-pan.pdf",
+      "bank_proof": "bank-letter.pdf"
+    }
   }
 ]

@@ -135,7 +135,13 @@ function ms(n: number) {
   return n < 1000 ? `${n} ms` : `${(n / 1000).toFixed(n < 10_000 ? 2 : 1)} s`;
 }
 
-const HIDDEN_KEYS = new Set(["title", "stubUntil", "ask", "tasks", "corrections", "fields", "method"]);
+const HIDDEN_KEYS = new Set(["title", "stubUntil", "ask", "tasks", "corrections", "fields", "method", "cached", "fieldMethods"]);
+
+/** Which document a check is about, so its evidence can show the page beside the values (SPEC.md §9). */
+const CHECK_SLOT: Record<string, string> = { X1: "gst_certificate", X2: "gst_certificate", X3: "pan_card", X4: "gst_certificate", X6: "gst_certificate", "X6.entity": "gst_certificate", X8: "bank_proof", V8: "bank_proof" };
+export function slotOf(checkId: string): string | null {
+  return CHECK_SLOT[checkId] ?? checkId.match(/^(?:D0|D2|D3|D4|D5|D6|E|intake\.file)\.(.+)$/)?.[1] ?? null;
+}
 
 function Evidence({ evidence }: { evidence: Record<string, unknown> }) {
   const rows = Object.entries(evidence).filter(([k, v]) => !HIDDEN_KEYS.has(k) && v !== null && v !== undefined);
@@ -166,9 +172,19 @@ function Evidence({ evidence }: { evidence: Record<string, unknown> }) {
           {rows.map(([k, v]) => (
             <div key={k} className="contents">
               <dt className="text-muted-foreground">{k.replace(/([A-Z])/g, " $1").toLowerCase()}</dt>
-              <dd className="truncate font-mono" title={typeof v === "object" ? JSON.stringify(v) : String(v)}>
-                {typeof v === "object" ? JSON.stringify(v) : String(v)}
-              </dd>
+              {Array.isArray(v) && v.every((x) => typeof x === "string") ? (
+                <dd className="flex flex-col gap-0.5">
+                  {(v as string[]).map((x) => (
+                    <span key={x} className="font-mono whitespace-normal break-words">
+                      {x}
+                    </span>
+                  ))}
+                </dd>
+              ) : (
+                <dd className="truncate font-mono" title={typeof v === "object" ? JSON.stringify(v) : String(v)}>
+                  {typeof v === "object" ? JSON.stringify(v) : String(v)}
+                </dd>
+              )}
             </div>
           ))}
         </dl>
@@ -177,7 +193,7 @@ function Evidence({ evidence }: { evidence: Record<string, unknown> }) {
   );
 }
 
-function CheckRow({ c }: { c: Check }) {
+function CheckRow({ c, docId }: { c: Check; docId?: string | null }) {
   const [open, setOpen] = useState(false);
   const ui = CHECK_ICON[c.status];
   const Icon = ui.icon;
@@ -200,12 +216,18 @@ function CheckRow({ c }: { c: Check }) {
         {c.status === "stub" && (
           <span className="shrink-0 rounded-full border border-dashed border-muted-foreground/40 px-2 text-[11px] leading-5 text-muted-foreground">Stub · {c.stubUntil}</span>
         )}
+        {c.checkId.startsWith("E.") && c.evidence?.cached ? (
+          <span title="This exact file (same SHA-256) was read before; nothing was re-read" className="shrink-0 rounded border px-1.5 font-mono text-[10.5px] leading-5 text-muted-foreground">
+            cached
+          </span>
+        ) : null}
         {typeof c.evidence?.method === "string" && c.checkId.startsWith("E.") && <MethodBadge method={c.evidence.method} />}
         <span className="shrink-0 font-mono text-[11px] leading-5 text-muted-foreground/70">{c.checkId}</span>
         <ChevronRightIcon aria-hidden className={cn("mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
       </button>
       {open && (
-        <div className="pb-2 pl-9 pr-2 text-xs text-muted-foreground">
+        <div className="grid gap-3 pb-2 pl-9 pr-2 text-xs text-muted-foreground sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="min-w-0">
           <p className="leading-relaxed">{c.explanation}</p>
           {c.ask && (
             <p className="mt-2 rounded-md border-l-2 border-st-vendor bg-st-vendor-bg/50 px-3 py-1.5 text-foreground">
@@ -214,6 +236,11 @@ function CheckRow({ c }: { c: Check }) {
             </p>
           )}
           {hasEvidence && <Evidence evidence={c.evidence!} />}
+          </div>
+          {docId && (
+            // eslint-disable-next-line @next/next/no-img-element -- server-rendered preview of the stored document
+            <img src={`/api/documents/${docId}/preview`} alt="The document this check read" loading="lazy" className="max-h-40 w-full rounded-md border bg-muted object-contain sm:w-48" />
+          )}
         </div>
       )}
     </li>
@@ -451,6 +478,10 @@ export function LiveRun({ initial, stages }: { initial: RunView; stages: { id: s
   }, [events]);
 
   const docName = (id: string | null) => view.documents.find((d) => d.id === id);
+  const docFor = (checkId: string) => {
+    const slot = slotOf(checkId);
+    return slot ? (view.documents.find((d) => d.slot === slot)?.id ?? null) : null;
+  };
   const decisionEv = [...events].reverse().find((e) => e.kind === "decision");
   const decision = (view.run.decision ?? decisionEv?.payload) as Decision | null;
   const doneCount = stages.filter((s) => {
@@ -552,7 +583,7 @@ export function LiveRun({ initial, stages }: { initial: RunView; stages: { id: s
                             {checks.length > 0 && (
                               <ul className="flex flex-col">
                                 {checks.map((c) => (
-                                  <CheckRow key={c.checkId} c={c} />
+                                  <CheckRow key={c.checkId} c={c} docId={docFor(c.checkId)} />
                                 ))}
                               </ul>
                             )}
@@ -570,7 +601,7 @@ export function LiveRun({ initial, stages }: { initial: RunView; stages: { id: s
                           {checks.length > 0 && (
                             <ul className="mt-1.5 -ml-2 flex flex-col">
                               {checks.map((c) => (
-                                <CheckRow key={c.checkId} c={c} />
+                                <CheckRow key={c.checkId} c={c} docId={docFor(c.checkId)} />
                               ))}
                             </ul>
                           )}

@@ -42,7 +42,7 @@ export const CHECK_ASKS: Record<string, { fields?: string[]; slot?: string }> = 
 /** Check id → the inputs it depends on; checks per document ("D2.pan_card", "E.bank_proof") depend on their slot. */
 export function inputsOf(checkId: string): string[] | null {
   if (CHECK_INPUTS[checkId]) return CHECK_INPUTS[checkId];
-  const m = checkId.match(/^(?:D0|D2|D3|D4|E|intake\.file)\.(.+)$/);
+  const m = checkId.match(/^(?:D0|D2|D3|D4|D5|D6|E|intake\.file)\.(.+)$/);
   return m ? [`doc:${m[1]}`] : null;
 }
 

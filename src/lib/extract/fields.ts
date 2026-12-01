@@ -4,7 +4,7 @@
 // - constitution of business from a closed list: exactly one match, or "not found".
 import { GSTIN_FIND_RE, gstinValid, GST_STATE_CODES, stateCodeFor } from "@/lib/validators/gstin";
 import { PAN_FIND_RE, panFormatOk } from "@/lib/validators/pan";
-import { IFSC_FIND_RE } from "@/lib/validators/banking";
+import { IFSC_FIND_RE, ibanValid } from "@/lib/validators/banking";
 import type { DocType } from "./classify";
 import { findLabel, labelledValue, lineAbove, linesBelow, rightOf, segments, type Layout, type Line } from "./layout";
 
@@ -212,6 +212,11 @@ function bankFields(c: Ctx, type: "cheque" | "bank_letter"): Fields {
     bank_name: bank,
     branch: branchLabel?.value ? found(c, branchLabel.value, branchLabel.page) : branchLine ? found(c, branchLine.text, branchLine.page) : missing(c, "no line naming a branch"),
   };
+  // Foreign proofs carry an IBAN instead of an IFSC: found by pattern, kept only if its mod-97 check passes.
+  const iban = c.layout.lines
+    .flatMap((l) => [...l.text.matchAll(/\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,4})?\b/g)].map((m) => ({ v: m[0].replace(/\s+/g, ""), page: l.page })))
+    .find((x) => ibanValid(x.v));
+  if (iban) fields.iban = found(c, iban.v, iban.page, "IBAN pattern, mod-97 valid");
   if (type === "bank_letter") {
     const d = c.layout.text.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/) ?? c.layout.text.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\b/);
     fields.letter_date = d ? found(c, d[0]) : missing(c, "no date found on the letter");

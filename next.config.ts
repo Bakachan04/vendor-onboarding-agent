@@ -27,6 +27,10 @@ const nextConfig: NextConfig = {
       // The worker script is spawned by path, so tracing can't see what it requires: list its dependencies.
       "./node_modules/{bmp-js,idb-keyval,is-url,node-fetch,whatwg-url,tr46,webidl-conversions,regenerator-runtime,wasm-feature-detect,zlibjs}/**",
       "./fixtures/**",
+      // Read at runtime: the assumptions page renders SPEC.md §1; demo reset reseeds from rules/ and data/.
+      "./SPEC.md",
+      "./rules/**",
+      "./data/**",
     ],
   },
   // Tailwind v4 runs as a Turbopack loader in this Next.js template (no PostCSS config).

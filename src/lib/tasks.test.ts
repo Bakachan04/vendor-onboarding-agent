@@ -16,6 +16,7 @@ const { FIXTURES, fixtureFiles } = await import("@/lib/fixtures");
 const { drain } = await import("@/lib/pipeline/drain");
 const { STATUS } = await import("@/lib/status");
 const { resolveValueTask, TaskError } = await import("./tasks");
+const { resetDemo } = await import("./lifecycle");
 
 const F2 = FIXTURES.find((f) => f.id === "F2")!;
 const drainAll = async () => {
@@ -23,6 +24,10 @@ const drainAll = async () => {
 };
 
 async function submitOffByOne() {
+  // Clean slate each time: an approval adds the vendor to the master, which would make the next one a duplicate (M1).
+  const db0 = await getDb();
+  await resetDemo(db0);
+  await db0.insert(ifscDirectory).values(ifscSeed.rows).onConflictDoNothing();
   const { token } = await createInvite({ ...F2.invite!, createdBy: "test" });
   const form = newVendorForm.parse({ ...F2.form, account_number: "30418257717", account_number_confirm: "30418257717" });
   const { submissionId } = await createNewVendorSubmission(token, form, fixtureFiles("F2"));

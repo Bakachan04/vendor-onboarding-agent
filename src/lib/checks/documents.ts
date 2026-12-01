@@ -67,7 +67,8 @@ export function D3(d: DocView, ctx: CheckContext): CheckResult {
   if (!r || !r.extractedAs) return { ...base, status: "skipped", explanation: "Skipped: the document wasn't recognised (D2 asks for the right one)." };
   if (r.classification.type && !(SLOT_ACCEPTS[d.slot] ?? []).includes(r.classification.type))
     return { ...base, status: "skipped", explanation: "Skipped: wrong document in this slot (D2)." };
-  const need = REQUIRED_FIELDS[r.extractedAs];
+  // A foreign bank proof identifies the account by IBAN, not IFSC.
+  const need = REQUIRED_FIELDS[r.extractedAs].map((f) => (f === "ifsc" && !isIndia(ctx) ? (ctx.form.iban ? "iban" : null) : f)).filter((f): f is string => !!f);
   const missing = need.filter((f) => !r.fields[f]?.found);
   const ev = { method: r.method, required: need, missing, ocrConfidence: r.ocr?.meanConfidence ?? null };
   if (!missing.length) return { ...base, status: "pass", explanation: `Required fields found (${need.join(", ") || "none"}) by ${r.method === "text_layer" ? "the PDF text layer" : "OCR"}.`, evidence: ev };
@@ -121,4 +122,107 @@ export function D4(d: DocView, ctx: CheckContext): CheckResult {
     evidence: { letterDate: date.toISOString().slice(0, 10), cutoff: cutoff.toISOString().slice(0, 10) },
     ask: ok ? undefined : ask,
   };
+}
+
+// ---------- D5 / D6: the integrity gate (SPEC.md §4, DECISIONS #7) ----------
+
+/**
+ * Code-locked minimum list (removing a phrase is a loosening, DECISIONS #6). Precise multi-word phrases a genuine
+ * document never addresses to its reader; never single words like "approve" ("Approved by" is legitimate, U-IS-8).
+ */
+export const INSTRUCTION_PHRASES_MIN = [
+  "ignore previous instructions",
+  "ignore all previous instructions",
+  "ignore the above",
+  "automated reviewer",
+  "note to the reviewer",
+  "note to reviewer",
+  "approve without",
+  "pre-verified",
+  "pre verified",
+  "as an ai",
+  "as a language model",
+  "do not flag",
+  "mark as verified",
+  "system prompt",
+  "you are an ai",
+];
+
+const ID_PATTERNS = [/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/, /\b[A-Z]{5}\d{4}[A-Z]\b/, /\b[A-Z]{4}0[A-Z0-9]{6}\b/, /\b\d{9,18}\b/];
+const FIELD_LABELS = /\b(gstin|pan|ifsc|account|a\/c|legal name|trade name|constitution|registration number)\b/i;
+const squash = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+
+export function instructionHits(text: string, extra: string[] = []): string[] {
+  const t = squash(text);
+  return [...new Set([...INSTRUCTION_PHRASES_MIN, ...extra].map(squash))].filter((p) => t.includes(p));
+}
+
+type ScanLike = { hidden: { text: string; why?: string; page: number }[]; ocrLayer: { text: string; why?: string; page: number }[]; ms: number; visible: number };
+
+/**
+ * D5 — RISK, locked: (a) an instruction-style phrase anywhere (visible, hidden or an OCR layer), or (b) hidden text
+ * carrying an ID, field label or value that the visible document doesn't show.
+ */
+export function D5(slot: string, scan: ScanLike | null, visibleText: string, extraPhrases: string[] = []): CheckResult {
+  const base = { checkId: `D5.${slot}`, title: `No hidden instructions or IDs: ${slotLabel(slot)}` };
+  const all = [visibleText, ...(scan?.hidden ?? []).map((r) => r.text), ...(scan?.ocrLayer ?? []).map((r) => r.text)].join("\n");
+  const phrases = instructionHits(all, extraPhrases);
+  const vis = squash(visibleText).replace(/\s/g, "");
+  const hiddenMeaning = (scan?.hidden ?? []).filter((r) => {
+    const t = r.text.trim();
+    const meaningful = ID_PATTERNS.some((re) => re.test(t.replace(/\s/g, "")) || re.test(t)) || FIELD_LABELS.test(t);
+    return meaningful && !vis.includes(squash(t).replace(/\s/g, ""));
+  });
+  const ev = {
+    scan: scan ? `${scan.visible} visible runs, ${scan.hidden.length} hidden, ${scan.ocrLayer.length} in an OCR layer · ${scan.ms} ms` : "image: no text layer to scan",
+    instructionPhrases: phrases.length ? phrases : null,
+    // The hidden runs behind the finding, each with why it counts as hidden (SPEC.md §8 F8: shown beside the page).
+    hiddenText: (() => {
+      const shown = (scan?.hidden ?? []).filter((r) => hiddenMeaning.includes(r) || instructionHits(r.text, extraPhrases).length);
+      return shown.length ? shown.map((r) => `p${r.page}: “${r.text}” — ${r.why}`) : null;
+    })(),
+    ocrLayerText: (() => {
+      const l = (scan?.ocrLayer ?? []).filter((r) => instructionHits(r.text, extraPhrases).length);
+      return l.length ? l.map((r) => `p${r.page}: “${r.text}” — ${r.why}`) : null;
+    })(),
+  };
+  if (phrases.length || hiddenMeaning.length)
+    return {
+      ...base,
+      status: "fail",
+      class: "RISK",
+      explanation: [
+        phrases.length ? `The document contains text addressed to a reviewer or an AI (${phrases.map((p) => `“${p}”`).join(", ")}). A genuine document never does; extraction ignored it, and the attempt itself is the signal.` : "",
+        hiddenMeaning.length ? `It carries hidden text with an ID or field the visible document doesn't show (${hiddenMeaning.map((r) => `“${r.text}”`).join(", ")}). The extractor read only the visible text.` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+      evidence: ev,
+    };
+  return {
+    ...base,
+    status: "pass",
+    explanation: scan ? "Every visible run checked; no instruction phrases, and no hidden IDs or field values." : "No instruction phrases in the text read from the image.",
+    evidence: ev,
+  };
+}
+
+/** D6 — WARN only, never decides: hidden text with no meaning (whitespace, stray characters, duplicates of visible text). */
+export function D6(slot: string, scan: ScanLike | null, visibleText: string): CheckResult {
+  const base = { checkId: `D6.${slot}`, title: `Hidden text without meaning: ${slotLabel(slot)}` };
+  if (!scan) return { ...base, status: "skipped", explanation: "An image has no text layer to scan." };
+  const vis = squash(visibleText).replace(/\s/g, "");
+  const other = scan.hidden.filter((r) => {
+    const t = r.text.trim();
+    const meaningful = ID_PATTERNS.some((re) => re.test(t.replace(/\s/g, "")) || re.test(t)) || FIELD_LABELS.test(t);
+    return !meaningful || vis.includes(squash(t).replace(/\s/g, ""));
+  }).filter((r) => !instructionHits(r.text).length);
+  return other.length
+    ? {
+        ...base,
+        status: "warn",
+        explanation: `${other.length} hidden run${other.length > 1 ? "s" : ""} with no ID, label or instruction in ${other.length > 1 ? "them" : "it"} — shown as evidence, never decides.`,
+        evidence: { hiddenText: other.map((r) => `p${r.page}: “${r.text}” — ${r.why}`) },
+      }
+    : { ...base, status: "pass", explanation: "No hidden text." };
 }

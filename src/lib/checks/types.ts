@@ -4,6 +4,7 @@
 import type { Classification, DocType } from "@/lib/extract/classify";
 import type { Field, Fields, Method } from "@/lib/extract/fields";
 import type { IfscLookup } from "@/lib/ifsc";
+import type { IntegrityScan } from "@/lib/extract/integrity";
 import type { Params } from "@/lib/rules/params";
 
 export type CheckStatus = "pass" | "info" | "warn" | "fail" | "skipped" | "stub";
@@ -47,6 +48,12 @@ export type DocRead = {
   ladder?: { needed: string[]; outcome: string; calls: number; provider?: string; filled: string[]; classifiedByAi?: boolean };
   /** Set on a document copied unchanged into a resubmission: its read is reused, never re-run. */
   carriedFromAttempt?: number;
+  /** Read from the extraction cache: the same file was read before (SPEC.md §13); shown with a badge. */
+  cached?: boolean;
+  /** The visible text that was read (digital PDFs), so D5/D6 give the same verdict when the read comes from the cache. */
+  visibleText?: string;
+  /** Digital PDFs: what the integrity scan found (SPEC.md §4 D5/D6). */
+  integrity?: IntegrityScan;
 };
 
 export type DocView = { id: string; slot: string; filename: string; sha256: string; mime: string; read: DocRead | null };

@@ -326,18 +326,20 @@ export function X8(ctx: CheckContext): CheckResult {
   const t = "Typed bank account = account on the bank proof";
   const proof = docFor(ctx, "bank_proof");
   const acct = fieldOf(proof, "account_number");
-  const ifsc = fieldOf(proof, "ifsc");
+  // A foreign proof's second half of the payment destination is the IBAN, not an IFSC.
+  const ifsc = isIndia(ctx) ? fieldOf(proof, "ifsc") : fieldOf(proof, "iban");
+  const typedRouting = isIndia(ctx) ? ctx.form.ifsc : ctx.form.iban.replace(/\s+/g, "").toUpperCase();
   const typedAcct = ctx.form.account_number;
   if (!acct) return skip("X8", t, "No account number read from the proof yet (D3 routes it to a person).");
   const ev: Record<string, unknown> = {
     typedAccount: mask(typedAcct),
     proofAccount: mask(acct.value!),
-    typedIfsc: ctx.form.ifsc,
-    proofIfsc: ifsc?.value ?? null,
+    [isIndia(ctx) ? "typedIfsc" : "typedIban"]: typedRouting || null,
+    [isIndia(ctx) ? "proofIfsc" : "proofIban"]: ifsc?.value ?? null,
     method: acct.method,
   };
   const acctSame = acct.value === typedAcct;
-  const ifscSame = !ifsc || ifsc.value === ctx.form.ifsc;
+  const ifscSame = !ifsc || !typedRouting || ifsc.value === typedRouting;
   if (acctSame && ifscSame)
     return {
       checkId: "X8",
@@ -354,7 +356,7 @@ export function X8(ctx: CheckContext): CheckResult {
       status: "fail",
       class: "RISK",
       title: t,
-      explanation: `${!acctSame ? `The account typed twice (${mask(typedAcct)}) and the one on the proof (${mask(acct.value!)}) differ` : `The typed IFSC ${ctx.form.ifsc} and the proof's ${ifsc!.value} differ`}, and the proof's value is exact (${methodLabel(!acctSame ? acct : ifsc!)}). A number typed twice isn't a typo, and the system won't pick between the number we'd pay and the bank's own document.`,
+      explanation: `${!acctSame ? `The account typed twice (${mask(typedAcct)}) and the one on the proof (${mask(acct.value!)}) differ` : `The typed ${isIndia(ctx) ? "IFSC" : "IBAN"} ${typedRouting} and the proof's ${ifsc!.value} differ`}, and the proof's value is exact (${methodLabel(!acctSame ? acct : ifsc!)}). A number typed twice isn't a typo, and the system won't pick between the number we'd pay and the bank's own document.`,
       evidence: ev,
     };
   return {

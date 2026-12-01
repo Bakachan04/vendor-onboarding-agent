@@ -31,19 +31,19 @@ function finish(layout: Layout, method: Method, confidence: number, slot: string
   return { method, layout, classification, extractedAs, fields, ...extra, ms: Date.now() - started };
 }
 
-/** Stage 2's cheap probe: a digital PDF's text layer only. Null for images and scans (they wait for OCR). */
-export async function readTextLayer(bytes: Buffer, slot: string): Promise<ReadResult | null> {
+/** Stage 2's cheap probe: a digital PDF's visible text layer only. Null for images and scans (they wait for OCR). */
+export async function readTextLayer(bytes: Buffer, slot: string, hiddenKeys: string[] = []): Promise<ReadResult | null> {
   if (sniffMime(bytes) !== "application/pdf") return null;
   const started = Date.now();
-  const t = await pdfTextLayout(bytes);
+  const t = await pdfTextLayout(bytes, new Set(hiddenKeys));
   if (t.chars < MIN_TEXT_LAYER_CHARS) return null;
   return finish(t, "text_layer", 1, slot, started, { textLayer: { chars: t.chars, rotatedRuns: t.rotatedRuns } });
 }
 
 /** The full ladder up to OCR: text layer if the PDF has one, else OCR of the image or rendered pages. */
-export async function readDocument(bytes: Buffer, opts: { slot: string; signal?: AbortSignal }): Promise<ReadResult> {
+export async function readDocument(bytes: Buffer, opts: { slot: string; signal?: AbortSignal; hiddenKeys?: string[] }): Promise<ReadResult> {
   const started = Date.now();
-  const text = await readTextLayer(bytes, opts.slot);
+  const text = await readTextLayer(bytes, opts.slot, opts.hiddenKeys);
   if (text) return text;
 
   let images: Buffer[];

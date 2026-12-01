@@ -48,6 +48,8 @@ export const vendors = pgTable("vendors", {
   bank: jsonb("bank"),
   sponsorName: text("sponsor_name"),
   status: text("status").notNull().default("active"),
+  // The approved submission that created this row (null for the seeded master); retention deletes it with them.
+  submissionId: uuid("submission_id"),
   createdAt: createdAt(),
 });
 

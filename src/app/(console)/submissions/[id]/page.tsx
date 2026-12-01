@@ -6,6 +6,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { scheduleDrain } from "@/lib/pipeline/schedule";
 import { getSubmissionDetail } from "@/lib/submission-view";
 import { cn } from "@/lib/utils";
+import { DeleteSubmission } from "./delete-button";
 import { CloseVerificationTask, ReviewPanel } from "./review-panel";
 
 export const maxDuration = 60;
@@ -214,6 +215,10 @@ export default async function SubmissionPage(props: PageProps<"/submissions/[id]
                   </div>
                 ))}
             </dl>
+          </section>
+          <section className="rounded-xl border bg-card p-5">
+            <DeleteSubmission submissionId={s.id} />
+            {!s.isFixture && <p className="mt-2 text-[11px] text-muted-foreground">Not sample data: deleted automatically 24 h after it arrived.</p>}
           </section>
           {s.tasks.length > 0 && (
             <section className="rounded-xl border bg-card p-5">

@@ -6,6 +6,7 @@ import { getDb, rowsOf, type DB } from "@/db/client";
 import { auditLog, checkResults, documents, jobs, runEvents, runs, submissions, tasks } from "@/db/schema";
 import { enqueue } from "@/lib/comms/outbox";
 import { sendOne } from "@/lib/comms/sender";
+import { addApprovedVendor, retentionSweep } from "@/lib/lifecycle";
 import { STATUS } from "@/lib/status";
 import { STAGES, stageIndex, type StageOutcome } from "./stages";
 
@@ -207,6 +208,8 @@ async function recordOutcome(
       });
     }
 
+    if (outcome.approvedVendor) await addApprovedVendor(tx, { orgId: job.org_id, submissionId: run.submissionId, ...outcome.approvedVendor });
+
     if (outcome.decision) {
       await tx.update(runs).set({ decision: outcome.decision }).where(eq(runs.id, run.id));
       await tx
@@ -259,6 +262,7 @@ export async function drain({ deadline }: { deadline: number }): Promise<{ ran?:
   if (!job) {
     // No pipeline work: send one queued message instead (the outbox rides the same heartbeat, §12 point 7).
     if (deadline - Date.now() < 15_000) return {};
+    await retentionSweep(db); // deployed demo: non-fixture submissions go after 24 h (at most every 10 min per instance)
     const m = await sendOne(db);
     return m ? { mail: m.sent ? "sent" : m.failed ? "failed" : "retry" } : {};
   }

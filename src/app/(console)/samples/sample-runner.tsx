@@ -2,6 +2,7 @@ import { FlaskConicalIcon, PlayIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FIXTURES } from "@/lib/fixtures";
 import { runSampleAction } from "./actions";
+import { ResetDemoButton } from "./reset-button";
 
 /**
  * "Load sample" (SPEC.md §3): a committed fixture goes through the same invite → intake → pipeline as a
@@ -15,7 +16,10 @@ export function SampleRunner() {
           <FlaskConicalIcon aria-hidden className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold">Run a sample submission</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">Run a sample submission</h2>
+            <ResetDemoButton />
+          </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Fictional vendors with generated documents (watermarked “SAMPLE — TEST DATA”). Each one creates a real invite and goes through the same pipeline as
             a vendor would; nothing is precomputed.

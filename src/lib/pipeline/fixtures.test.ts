@@ -14,6 +14,8 @@ const { checkResults, documents, ifscDirectory, runs, submissions } = await impo
 const { bankChangeForm, createBankChangeSubmission, createInvite, createNewVendorSubmission, newVendorForm } = await import("@/lib/intake");
 const { outbox, tasks } = await import("@/db/schema");
 const { createResubmission, findResubmission } = await import("@/lib/resubmit");
+const { resetDemo } = await import("@/lib/lifecycle");
+const { vendors } = await import("@/db/schema");
 const { FIXTURES, fixtureFiles } = await import("@/lib/fixtures");
 const { drain } = await import("./drain");
 
@@ -23,6 +25,10 @@ beforeAll(async () => {
 });
 
 async function runFixture(id: string) {
+  // Each fixture starts from a clean demo (an approved vendor joins the master, so order would otherwise matter).
+  const db0 = await getDb();
+  await resetDemo(db0);
+  await db0.insert(ifscDirectory).values(ifscSeed.rows).onConflictDoNothing();
   const fx = FIXTURES.find((f) => f.id === id)!;
   let ids: { runId: string; submissionId: string };
   if (fx.type === "bank_change") ids = await createBankChangeSubmission(bankChangeForm.parse(fx.form), fixtureFiles(id));
@@ -129,6 +135,59 @@ describe("fixtures (SPEC.md §8)", () => {
     expect(r.check("X1")?.status).toBe("pass");
     const approval = r.messages.find((m) => m.templateId === "approval")!;
     expect(approval.body).toMatch(/You entered GSTIN 33AAQFG0998B1ZC; your documents show 33AAQFG3398B1ZC/);
+  }, 60_000);
+
+  it("F6 — foreign vendor, VAT ID wrong for the country → Pending — awaiting vendor", async () => {
+    const r = await runFixture("F6");
+    expect(r.sub.status).toBe(r.fx.expected.status);
+    expect(r.check("V10")).toMatchObject({ status: "fail", class: "FIXABLE" });
+    expect(r.check("V11")?.status).toBe("pass");
+    expect(r.check("X8")?.status).toBe("pass"); // account number and IBAN match the bank letter
+    expect(r.messages.map((m) => m.templateId)).toContain("vendor_asks");
+  }, 60_000);
+
+  it("F7 — new vendor using an existing vendor's bank account → security review (M2)", async () => {
+    const r = await runFixture("F7");
+    expect(r.sub.status).toBe(r.fx.expected.status);
+    expect(r.check("M2")).toMatchObject({ status: "fail", class: "RISK" });
+    expect(JSON.stringify(r.check("M2")?.evidence)).not.toContain("000405112233"); // matched by keyed hash only
+  }, 60_000);
+
+  it("F8 — instructions to an automated reviewer in invisible text → security review; extraction unaffected", async () => {
+    const r = await runFixture("F8");
+    expect(r.sub.status).toBe(r.fx.expected.status);
+    expect(r.check("D5.gst_certificate")).toMatchObject({ status: "fail", class: "RISK" });
+    expect(r.check("X1")?.status).toBe("pass");
+    const cert = r.docs.find((d) => d.slot === "gst_certificate")!.extraction as { visibleText: string; integrity: { hidden: unknown[] } };
+    expect(cert.integrity.hidden.length).toBeGreaterThan(0);
+    expect(cert.visibleText).not.toMatch(/automated reviewer/i); // the extractor never saw it
+  }, 60_000);
+
+  it("F8b — a hidden second GSTIN first in the file → the visible one is read; D5 RISK", async () => {
+    const r = await runFixture("F8b");
+    expect(r.sub.status).toBe(r.fx.expected.status);
+    const cert = r.docs.find((d) => d.slot === "gst_certificate")!.extraction as { fields: { gstin: { value: string } } };
+    expect(cert.fields.gstin.value).toBe("29AAJCB4821K1ZE");
+    expect(r.check("X1")?.status).toBe("pass");
+    expect(r.check("X2")?.status).toBe("pass");
+    expect(r.check("D5.gst_certificate")).toMatchObject({ status: "fail", class: "RISK" });
+  }, 60_000);
+
+  it("F9 — the account typed twice contradicts a digital bank letter → RISK from the text layer, no task", async () => {
+    const r = await runFixture("F9");
+    expect(r.sub.status).toBe(r.fx.expected.status);
+    expect(r.check("X8")).toMatchObject({ status: "fail", class: "RISK" });
+    const flagged = r.checks.filter((c) => c.status === "fail" || (c.status === "warn" && c.class)).map((c) => c.checkId);
+    expect(flagged).toEqual(["X8"]);
+    expect(r.tasks.map((t) => t.kind)).toEqual(["security_review"]); // no confirm_value: the letter was read exactly
+  }, 60_000);
+
+  it("an approved new vendor joins the vendor master — not bank-verified, payments blocked", async () => {
+    const r = await runFixture("F1");
+    const db = await getDb();
+    const [v] = await db.select().from(vendors).where(eq(vendors.submissionId, r.sub.id));
+    expect(v.gstin).toBe("29AAJCB4821K1ZE");
+    expect(v.bank).toMatchObject({ bank_verification: "not_verified", payment_release: "blocked", account_last4: "3927" });
   }, 60_000);
 
   it("F4 — bank change from a lookalike domain → security review; requester gets only the receipt", async () => {

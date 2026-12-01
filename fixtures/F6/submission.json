@@ -1,0 +1,51 @@
+{
+  "id": "F6",
+  "type": "new",
+  "title": "Foreign vendor — VAT ID one digit short for Germany",
+  "expected": {
+    "status": "Pending — awaiting vendor",
+    "notes": [
+      "V10 FAIL: DE12345678 has 8 digits; a German VAT ID has 9",
+      "V11 PASS: the IBAN's mod-97 checksum is valid"
+    ]
+  },
+  "invite": {
+    "sponsorName": "Nikhil Rao (Engineering)",
+    "sponsorReason": "Build-pipeline licences for the platform team",
+    "vendorName": "Nordwind Software GmbH",
+    "contactName": "Jonas Weber",
+    "contactEmail": "billing@nordwind-software.example",
+    "contactPhone": "+49 30 0000 0000",
+    "contactSource": "email_thread"
+  },
+  "form": {
+    "legal_name": "Nordwind Software GmbH",
+    "trade_name": "",
+    "entity_type": "Foreign company",
+    "country": "Germany",
+    "address_line": "Friedrichstrasse 12",
+    "city": "Berlin",
+    "state": "Berlin",
+    "pincode": "10117",
+    "pan": "",
+    "gstin": "",
+    "not_gst_registered": false,
+    "tax_id": "DE12345678",
+    "account_holder": "Nordwind Software GmbH",
+    "account_number": "0532013000",
+    "account_number_confirm": "0532013000",
+    "ifsc": "",
+    "iban": "DE89370400440532013000",
+    "swift": "NWSBDEB1XXX",
+    "contact_name": "Jonas Weber",
+    "contact_email": "billing@nordwind-software.example",
+    "contact_phone": "+49 30 0000 0000",
+    "msme_registered": false,
+    "udyam_number": "",
+    "note_to_procurement": "",
+    "test_data_confirmed": true
+  },
+  "files": {
+    "bank_proof": "bank-letter.pdf"
+  }
+}

@@ -118,7 +118,7 @@ describe("AI output is untrusted (Zod, one retry, then a person)", () => {
 describe("account-number ladder with the AI rung (U-AC-1/2)", () => {
   const ctxWith = (read: DocRead): CheckContext => ({
     submissionType: "new",
-    form: { account_number: typed, ifsc: "SBIN0001110" } as CheckContext["form"],
+    form: { account_number: typed, ifsc: "SBIN0001110", country: "India", iban: "" } as CheckContext["form"],
     docs: [{ id: "p", slot: "bank_proof", filename: "c.jpg", sha256: FIXTURE_SHA, mime: "image/jpeg", read }],
     ifsc: {},
     ifscUnreachable: [],

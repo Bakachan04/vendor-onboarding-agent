@@ -53,3 +53,12 @@ export async function closeTaskAction(_prev: ActionState, fd: FormData): Promise
   revalidatePath("/tasks");
   return { ok: true, message: "Closed, with the source recorded in the audit trail." };
 }
+
+export async function deleteSubmissionAction(submissionId: string) {
+  const { getDb } = await import("@/db/client");
+  const { deleteSubmission } = await import("@/lib/lifecycle");
+  const { redirect } = await import("next/navigation");
+  await deleteSubmission(await getDb(), submissionId, ACTOR, "request");
+  revalidatePath("/");
+  redirect("/");
+}

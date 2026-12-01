@@ -412,3 +412,25 @@ Build: one org, so pooling is designed, not built. `org_id` everywhere, pooled v
 
 **Interview line.** "Every message is a row written with the decision it reports, sent at-least-once with a stable Message-ID; the resubmit link is a hashed one-time capability; and when the vendor fixes one thing, only the checks that read that one thing run again — the rest carry over, labelled."
 
+## 16. Day 6 build: the integrity scan, the last fixtures, and the data lifecycle
+
+**The integrity scan is a real pixel check (#7).** Each PDF page is rendered twice with pdf.js on @napi-rs/canvas: once as is, and once from a copy whose content streams have every text object (`BT…ET`) removed with pdf-lib. A text run counts as visible only if, inside its own box (rotation included), enough pixels change between the two renders. White-on-white, text under a white rectangle or an image, and invisible render mode all change nothing → hidden; a 13%-opacity watermark and a 6 pt footer still change pixels → visible (U-IS-1, U-IS-4). Invisible text on a page with an image is a scan's OCR layer: not hidden, not trusted, excluded from reading (U-IS-5), but its words still count for instruction phrases (U-IS-9). The extractor reads visible runs only — the actual defence; D5 is the alarm. About 1.4 s for a two-page certificate, shown on every D5 row; never folded into "Text".
+
+**D5 and D6 decide nothing they can't justify.** D5 (RISK, locked) fires on (a) a precise multi-word instruction phrase anywhere — a code-locked minimum list, never single words, so "Approved by: Branch Manager" passes (U-IS-8) — or (b) hidden text with an ID or field label the visible page doesn't show. D6 is WARN only: hidden whitespace, stray characters, duplicates of visible text. D5's evidence lists each hidden run and why it counts as hidden, beside the page thumbnail.
+
+**Known limit, said plainly.** A hidden run drawn exactly over visible text (or a rotated one whose box overlaps visible text) shares pixels with that text and reads as visible. Per-glyph diffing would close it; the fixtures place hidden text in clear space, as an attacker hiding text from a human reader also must.
+
+**The rest of the fixtures.** F6 (foreign vendor: IBAN read and mod-97-checked from the bank letter; D3 asks for an IBAN, not an IFSC; X8 compares IBANs), F7 (another vendor's account, caught by keyed hash: no account number appears in the evidence), F8 (instructions to "the automated reviewer" in white text: D5 RISK, the extractor never saw it), F8b (a hidden GSTIN drawn first in the content stream: the visible one is read, X1/X2 PASS, D5 RISK), F9 (account typed twice vs a digital bank letter, two digits swapped: X8 RISK from the text layer, no task). `fixtures:test` runs every fixture from a clean database.
+
+**Approval adds the vendor to the master — not bank-verified, payments blocked.** Deferred from Day 5 because it makes repeated sample runs "possible duplicates" (M1): that's correct behaviour, so rehearsals start from a reset instead (`npm run demo:reset`, or the console's "Reset demo data" with a confirm step). The row records the submission that created it, so deletion takes it too.
+
+**The cache never hides anything.** Reads are cached by SHA-256 and slot (integrity scan included), so the same file is never read twice — no re-OCR, no second AI call — and the row says "cached". Human-entered values and carried-over copies are never cached.
+
+**Retention and deletion (§12).** Non-fixture submissions are deleted 24 h after they arrive, by `drain()` (at most every 10 minutes per instance) and the daily cron; "Delete this submission" does the same on request. Everything goes — documents, blobs no fixture uses, cached reads, messages, tasks, the vendor row — and the audit log keeps one stub with no personal data (U-PII-4).
+
+**Pages.** `/assumptions` renders SPEC.md §1 directly (one source, no drift); `/vendors` is the read-only master with masked accounts and verification state. The console header wraps instead of overflowing on narrow screens.
+
+**"fixtures:test with and without the AI key".** Without a key it's green (the AI rung reports "not configured" and nothing needs it — every fixture is read by the text layer or OCR). With a key it needs a real free-tier key and model ID; the rung itself is covered by the injected-provider tests (#14).
+
+**Interview line.** "A document can't talk its way past this: hidden text is found by what it does to the pixels, the extractor never reads it, and text addressed to a reviewer is the fraud signal — the AI never gets a vote anyway."
+

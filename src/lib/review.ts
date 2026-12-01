@@ -8,6 +8,10 @@ import { auditLog, runs, submissions, tasks } from "@/db/schema";
 import { enqueue } from "@/lib/comms/outbox";
 import { approval, PROCUREMENT_CONTACT, procurementApproved, reference, rejection } from "@/lib/comms/templates";
 import { STATUS } from "@/lib/status";
+import { addApprovedVendor } from "@/lib/lifecycle";
+import { DEFAULT_PARAMS } from "@/lib/rules/params";
+import type { TypedForm } from "@/lib/checks/types";
+import { decrypt } from "@/lib/crypto";
 
 export class ReviewError extends Error {}
 
@@ -77,6 +81,17 @@ export async function reviewSubmission(args: {
           await enqueue(tx, { orgId: sub.orgId, submissionId: sub.id, key: key("approval"), to: form.contact_email, channel: "vendor", ...approval({ name: form.contact_name, vendor, submissionId: sub.id, corrections: decision.corrections ?? [] }) });
         await enqueue(tx, { orgId: sub.orgId, submissionId: sub.id, key: key("procurement_approved"), to: PROCUREMENT_CONTACT, channel: "internal", ...procurementApproved({ vendor, submissionId: sub.id, notes: [`Approved by ${args.actor}: ${note}`], autoApproved: false }) });
         await tx.insert(tasks).values({ orgId: sub.orgId, submissionId: sub.id, kind: "bank_verification", payload: { title: "Verify bank details before the first payment", firstLine: "Do not use any phone number or email from this submission." }, sourceCheckIds: ["X8"] });
+        if (sub.type === "new") {
+          const stored = sub.form as unknown as TypedForm & { bank: { account_number_enc: string; account_last4: string } };
+          await addApprovedVendor(tx, {
+            orgId: sub.orgId,
+            submissionId: sub.id,
+            record: { ...stored, account_number: decrypt(stored.bank.account_number_enc) },
+            storedBank: stored.bank,
+            sponsorName: null,
+            freeMail: DEFAULT_PARAMS.free_mail_domains,
+          });
+        }
       }
       if (args.action === "reject")
         await enqueue(tx, { orgId: sub.orgId, submissionId: sub.id, key: key("rejection"), to: form.contact_email, channel: "vendor", ...rejection({ name: form.contact_name, vendor, submissionId: sub.id }) });

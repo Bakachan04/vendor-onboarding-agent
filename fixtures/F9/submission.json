@@ -1,0 +1,53 @@
+{
+  "id": "F9",
+  "type": "new",
+  "title": "Account typed twice contradicts the bank's own letter (two digits swapped)",
+  "expected": {
+    "status": "Pending — security review",
+    "notes": [
+      "X8 FAIL RISK straight from the text layer: typed ••••4471, letter ••••4417 — no OCR, no AI, no task",
+      "Every other check passes"
+    ]
+  },
+  "invite": {
+    "sponsorName": "Deepa Nair (Office administration)",
+    "sponsorReason": "Stationery and printer consumables for the Hyderabad office",
+    "vendorName": "Kestrel Office Supplies Pvt Ltd",
+    "contactName": "Srinivas Rao",
+    "contactEmail": "accounts@kestreloffice.in",
+    "contactPhone": "+91 40 0000 0000",
+    "contactSource": "quote"
+  },
+  "form": {
+    "legal_name": "Kestrel Office Supplies Pvt Ltd",
+    "trade_name": "",
+    "entity_type": "Private Limited",
+    "country": "India",
+    "address_line": "Plot 7, Hitech City Road, Madhapur",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "pincode": "500081",
+    "pan": "AALCK7712Q",
+    "gstin": "36AALCK7712Q1ZS",
+    "not_gst_registered": false,
+    "tax_id": "",
+    "account_holder": "Kestrel Office Supplies Private Limited",
+    "account_number": "50200061834471",
+    "account_number_confirm": "50200061834471",
+    "ifsc": "HDFC0004277",
+    "iban": "",
+    "swift": "",
+    "contact_name": "Srinivas Rao",
+    "contact_email": "accounts@kestreloffice.in",
+    "contact_phone": "+91 40 0000 0000",
+    "msme_registered": false,
+    "udyam_number": "",
+    "note_to_procurement": "",
+    "test_data_confirmed": true
+  },
+  "files": {
+    "gst_certificate": "gst-certificate.pdf",
+    "pan_card": "e-pan.pdf",
+    "bank_proof": "bank-letter.pdf"
+  }
+}

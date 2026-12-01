@@ -1,0 +1,52 @@
+{
+  "id": "F7",
+  "type": "new",
+  "title": "New vendor using an existing vendor's bank account",
+  "expected": {
+    "status": "Pending — security review",
+    "notes": [
+      "M2 RISK: the account already belongs to Coastal Logistics Pvt Ltd (matched by keyed hash, nothing decrypted)"
+    ]
+  },
+  "invite": {
+    "sponsorName": "Farah Sheikh (Supply chain)",
+    "sponsorReason": "Backup freight forwarder for the Mumbai port lane",
+    "vendorName": "Shoreline Freight Services Pvt Ltd",
+    "contactName": "Imran Qureshi",
+    "contactEmail": "accounts@shorelinefreight.example",
+    "contactPhone": "+91 22 0000 0000",
+    "contactSource": "meeting"
+  },
+  "form": {
+    "legal_name": "Shoreline Freight Services Pvt Ltd",
+    "trade_name": "",
+    "entity_type": "Private Limited",
+    "country": "India",
+    "address_line": "Unit 12, Sahar Cargo Complex, Andheri East",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "pincode": "400099",
+    "pan": "AAICS6618N",
+    "gstin": "27AAICS6618N1ZP",
+    "not_gst_registered": false,
+    "tax_id": "",
+    "account_holder": "Shoreline Freight Services Private Limited",
+    "account_number": "000405112233",
+    "account_number_confirm": "000405112233",
+    "ifsc": "ICIC0000011",
+    "iban": "",
+    "swift": "",
+    "contact_name": "Imran Qureshi",
+    "contact_email": "accounts@shorelinefreight.example",
+    "contact_phone": "+91 22 0000 0000",
+    "msme_registered": false,
+    "udyam_number": "",
+    "note_to_procurement": "",
+    "test_data_confirmed": true
+  },
+  "files": {
+    "gst_certificate": "gst-certificate.pdf",
+    "pan_card": "e-pan.pdf",
+    "bank_proof": "cancelled-cheque.pdf"
+  }
+}

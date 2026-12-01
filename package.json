@@ -13,6 +13,7 @@
     "ifsc:import": "tsx scripts/ifsc-import.ts",
     "fixtures:generate": "tsx scripts/fixtures-generate.ts",
     "fixtures:test": "vitest run src/lib/pipeline/fixtures.test.ts",
+    "demo:reset": "tsx scripts/demo-reset.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

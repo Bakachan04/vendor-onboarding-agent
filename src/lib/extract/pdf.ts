@@ -1,22 +1,27 @@
 // Rung 1: the PDF text layer (SPEC.md Stage 3), via unpdf / pdf.js. Local, free, no OCR.
-// Day 3: every upright text run is used. The integrity scan that drops hidden runs (white text, text under
-// shapes, invisible render mode) is Day 6 (D5/D6); until then the extraction evidence says so.
+// Visible runs only: the integrity scan (integrity.ts) lists the runs a reader can't see, and they're dropped
+// here, so hidden text can't change any extracted value (a hidden second GSTIN can't win "first match").
 import { getDocumentProxy, renderPageAsImage } from "unpdf";
 import { buildLayout, type Layout, type Run } from "./layout";
 
 type TextItem = { str: string; transform: number[]; width: number; height: number };
 
-export async function pdfTextLayout(bytes: Uint8Array): Promise<Layout & { chars: number; rotatedRuns: number }> {
+export async function pdfTextLayout(bytes: Uint8Array, hiddenKeys: Set<string> = new Set()): Promise<Layout & { chars: number; rotatedRuns: number; skippedHidden: number }> {
   const pdf = await getDocumentProxy(new Uint8Array(bytes));
   const runs: Run[] = [];
   let rotatedRuns = 0;
   let chars = 0;
+  let skippedHidden = 0;
   for (let p = 1; p <= pdf.numPages; p++) {
     const page = await pdf.getPage(p);
     const vp = page.getViewport({ scale: 1 });
     const content = await page.getTextContent();
-    for (const it of content.items as TextItem[]) {
+    for (const [index, it] of (content.items as TextItem[]).entries()) {
       if (!("str" in it) || !it.str.trim()) continue;
+      if (hiddenKeys.has(`${p}:${index}`)) {
+        skippedHidden++;
+        continue;
+      }
       const [a, b, c, d, e, f] = it.transform;
       const size = Math.hypot(c, d) || it.height;
       // Rotated runs (watermarks, "CANCELLED" stamps) aren't part of the page's reading layout.
@@ -29,7 +34,7 @@ export async function pdfTextLayout(bytes: Uint8Array): Promise<Layout & { chars
     }
   }
   await pdf.cleanup?.();
-  return { ...buildLayout(runs, pdf.numPages), chars, rotatedRuns };
+  return { ...buildLayout(runs, pdf.numPages), chars, rotatedRuns, skippedHidden };
 }
 
 /** Render one page to PNG for OCR (scanned PDFs: no usable text layer). */
