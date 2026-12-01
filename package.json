@@ -13,7 +13,9 @@
     "ifsc:import": "tsx scripts/ifsc-import.ts",
     "fixtures:generate": "tsx scripts/fixtures-generate.ts",
     "fixtures:test": "vitest run src/lib/pipeline/fixtures.test.ts",
+    "fixtures:test:ai": "node --env-file-if-exists=.env.local node_modules/vitest/vitest.mjs run src/lib/pipeline/fixtures.test.ts",
     "demo:reset": "tsx scripts/demo-reset.ts",
+    "ai:smoke": "tsx --env-file-if-exists=.env.local scripts/ai-smoke.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
