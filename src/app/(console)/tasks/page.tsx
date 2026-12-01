@@ -4,6 +4,7 @@ import { ClipboardCheckIcon, ShieldAlertIcon } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { listTasks, VALUE_TASKS, type TaskRow } from "@/lib/tasks";
+import { CloseVerificationTask } from "../submissions/[id]/review-panel";
 import { ValueTaskForm } from "./value-task";
 
 export const metadata = { title: "Tasks" };
@@ -78,7 +79,15 @@ function OtherTask({ t }: { t: TaskRow }) {
           ))}
         </ul>
       )}
-      <p className="text-xs text-muted-foreground">Closing this task (with the verification source it requires) arrives with the reviewer actions on Day 5.</p>
+      {t.kind === "bank_verification" ? (
+        <CloseVerificationTask taskId={t.id} />
+      ) : t.kind === "security_review" || t.kind === "signoff" ? (
+        t.submissionId && (
+          <Link href={`/submissions/${t.submissionId}`} className="text-sm text-primary hover:underline">
+            Decide on the submission page
+          </Link>
+        )
+      ) : null}
     </li>
   );
 }

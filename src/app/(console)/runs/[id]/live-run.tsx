@@ -469,6 +469,9 @@ export function LiveRun({ initial, stages }: { initial: RunView; stages: { id: s
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="text-2xl font-semibold tracking-tight">{view.submission.vendor}</h1>
           <StatusBadge status={view.submission.status} />
+          <Link href={`/submissions/${view.submission.id}`} className="text-sm text-primary hover:underline">
+            Submission, emails &amp; audit trail
+          </Link>
           {view.submission.isFixture && (
             <span className="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 text-[11px] text-muted-foreground" title="Every file hash and typed value matches a committed fixture (fixtures/manifest.json)">
               <FlaskConicalIcon aria-hidden className="size-3" /> Sample data

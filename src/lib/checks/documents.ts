@@ -5,6 +5,8 @@ import { SLOTS } from "@/lib/uploads";
 import { isIndia, type CheckContext, type CheckResult, type DocView } from "./types";
 
 const slotLabel = (slot: string) => (SLOTS as Record<string, { label: string }>)[slot]?.label ?? slot;
+/** "GST registration certificate" stays as is; "Cancelled cheque or bank letter" → "cancelled cheque or bank letter". */
+const inSentence = (label: string) => (/^[A-Z]{2,}/.test(label) ? label : label[0].toLowerCase() + label.slice(1));
 
 export function requiredSlots(ctx: CheckContext): string[] {
   if (ctx.submissionType === "bank_change" || !isIndia(ctx)) return ["bank_proof"];
@@ -39,7 +41,7 @@ export function D2(d: DocView): CheckResult {
       class: "FIXABLE",
       explanation: `Rule: classification is keyword scoring on the document's own text; the best score must reach the threshold. No document type did (best score ${r.classification.score}). The AI classifier is only for fixture files and arrives on Day 4.`,
       evidence: ev,
-      ask: `We couldn't recognise the file uploaded as your ${slotLabel(d.slot).toLowerCase()}. Please upload a clear copy of that document.`,
+      ask: `We couldn't recognise the file uploaded as your ${inSentence(slotLabel(d.slot))}. Please upload a clear copy of that document.`,
     };
   if (!accepted.includes(r.classification.type))
     return {
@@ -48,7 +50,7 @@ export function D2(d: DocView): CheckResult {
       class: "FIXABLE",
       explanation: `Rule: the slot accepts ${accepted.map((t) => DOC_TYPE_LABEL[t]).join(" or ")}. This file reads as a ${DOC_TYPE_LABEL[r.classification.type]} (${r.classification.matched.join(", ")}).`,
       evidence: ev,
-      ask: `The file uploaded as your ${slotLabel(d.slot).toLowerCase()} is a ${DOC_TYPE_LABEL[r.classification.type]}. Please upload your ${slotLabel(d.slot).toLowerCase()}.`,
+      ask: `The file uploaded as your ${inSentence(slotLabel(d.slot))} is a ${DOC_TYPE_LABEL[r.classification.type]}. Please upload your ${inSentence(slotLabel(d.slot))}.`,
     };
   return {
     ...base,
@@ -77,7 +79,7 @@ export function D3(d: DocView, ctx: CheckContext): CheckResult {
       class: "FIXABLE",
       explanation: `Rule: required fields must be found and valid after the extraction ladder. Missing: ${missing.join(", ")}; OCR confidence ${r.ocr?.meanConfidence} is below ${ctx.params.ocr_poor_confidence}, so the image itself is poor.`,
       evidence: ev,
-      ask: `We couldn't read your ${slotLabel(d.slot).toLowerCase()} clearly. Please upload a sharper photo or a scan, flat and well lit.`,
+      ask: `We couldn't read your ${inSentence(slotLabel(d.slot))} clearly. Please upload a sharper photo or a scan, flat and well lit.`,
     };
   return {
     ...base,
@@ -85,7 +87,7 @@ export function D3(d: DocView, ctx: CheckContext): CheckResult {
     class: "UNREADABLE",
     explanation: `Rule: when nothing can read a field, a person enters it from the document; the vendor isn't blamed. Missing: ${missing.join(", ")} (${missing.map((f) => r.fields[f]?.note).filter(Boolean).join("; ")}). The AI rung is fixtures-only and arrives on Day 4.`,
     evidence: ev,
-    tasks: missing.map((f) => ({ kind: "data_entry" as const, title: `Enter ${f.replaceAll("_", " ")} from the ${slotLabel(d.slot).toLowerCase()}`, payload: { documentId: d.id, slot: d.slot, field: f } })),
+    tasks: missing.map((f) => ({ kind: "data_entry" as const, title: `Enter ${f.replaceAll("_", " ")} from the ${inSentence(slotLabel(d.slot))}`, payload: { documentId: d.id, slot: d.slot, field: f } })),
   };
 }
 

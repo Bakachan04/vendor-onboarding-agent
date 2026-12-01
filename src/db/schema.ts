@@ -107,7 +107,8 @@ export const submissions = pgTable("submissions", {
   form: jsonb("form").notNull(),
   status: text("status").notNull(),
   currentAttempt: integer("current_attempt").notNull().default(1),
-  resubmitToken: text("resubmit_token"),
+  resubmitToken: text("resubmit_token"), // SHA-256 of the one-time resubmit link's token; never the token itself
+  resubmitExpiresAt: ts("resubmit_expires_at"),
   createdAt: createdAt(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
@@ -228,6 +229,9 @@ export const outbox = pgTable(
     sentAt: ts("sent_at"),
     providerId: text("provider_id"),
     lastError: text("last_error"),
+    // Backoff between attempts, and where it actually went (the demo redirects every message to one inbox).
+    nextAttemptAt: ts("next_attempt_at"),
+    deliveredTo: text("delivered_to"),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("outbox_idempotency_uq").on(t.idempotencyKey)],

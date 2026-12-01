@@ -7,7 +7,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { NOT_CONFIGURED, PASS_COOKIE, passcodeConfigured, sessionValue } from "@/lib/passcode";
 import { safeEqual } from "@/lib/crypto";
 
-const OPEN = [/^\/unlock$/, /^\/api\/unlock$/, /^\/onboard\/[A-Za-z0-9_-]+$/, /^\/api\/submissions$/, /^\/api\/cron\/drain$/];
+const OPEN = [
+  /^\/unlock$/,
+  /^\/api\/unlock$/,
+  /^\/onboard\/[A-Za-z0-9_-]+$/,
+  /^\/api\/submissions$/,
+  /^\/resubmit\/[A-Za-z0-9_-]+$/, // a valid resubmit token is the capability (SPEC.md §11); the page and route check it
+  /^\/api\/resubmissions$/,
+  /^\/api\/cron\/drain$/,
+];
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

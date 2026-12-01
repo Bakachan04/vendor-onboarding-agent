@@ -1,0 +1,53 @@
+{
+  "id": "F5b",
+  "type": "new",
+  "title": "Typo that still passes the checksum — corrected from the certificate",
+  "expected": {
+    "status": "Approved",
+    "notes": [
+      "X2 INFO: you entered 33AAQFG0998B1ZC; your certificate shows 33AAQFG3398B1ZC — we've used the certificate",
+      "X1 compares certificate vs PAN card → PASS"
+    ]
+  },
+  "invite": {
+    "sponsorName": "Kavya Raman (Admin and facilities)",
+    "sponsorReason": "Housekeeping and pantry services for the Chennai office",
+    "vendorName": "Greenleaf Facility Services LLP",
+    "contactName": "Latha Krishnamurthy",
+    "contactEmail": "accounts@greenleaf-facility.in",
+    "contactPhone": "+91 44 4210 5500",
+    "contactSource": "quote"
+  },
+  "form": {
+    "legal_name": "Greenleaf Facility Services LLP",
+    "trade_name": "",
+    "entity_type": "LLP",
+    "country": "India",
+    "address_line": "No. 9, SIDCO Industrial Estate, Guindy",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "pincode": "600032",
+    "pan": "AAQFG3398B",
+    "gstin": "33AAQFG0998B1ZC",
+    "not_gst_registered": false,
+    "tax_id": "",
+    "account_holder": "Greenleaf Facility Services LLP",
+    "account_number": "50200048812277",
+    "account_number_confirm": "50200048812277",
+    "ifsc": "HDFC0007517",
+    "iban": "",
+    "swift": "",
+    "contact_name": "Latha Krishnamurthy",
+    "contact_email": "accounts@greenleaf-facility.in",
+    "contact_phone": "+91 44 4210 5500",
+    "msme_registered": false,
+    "udyam_number": "",
+    "note_to_procurement": "",
+    "test_data_confirmed": true
+  },
+  "files": {
+    "gst_certificate": "gst-certificate.pdf",
+    "pan_card": "e-pan.pdf",
+    "bank_proof": "cancelled-cheque.pdf"
+  }
+}

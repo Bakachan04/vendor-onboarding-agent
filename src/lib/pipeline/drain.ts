@@ -5,6 +5,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { getDb, rowsOf, type DB } from "@/db/client";
 import { auditLog, checkResults, documents, jobs, runEvents, runs, submissions, tasks } from "@/db/schema";
 import { enqueue } from "@/lib/comms/outbox";
+import { sendOne } from "@/lib/comms/sender";
 import { STATUS } from "@/lib/status";
 import { STAGES, stageIndex, type StageOutcome } from "./stages";
 
@@ -137,6 +138,7 @@ async function recordOutcome(
       status: c.status,
       class: c.class ?? null,
       explanation: c.explanation,
+      carriedOver: !!c.carriedOver,
       // ask / tasks / corrections ride along so the decision stage can rebuild every CheckResult from the table.
       evidence: { ...(c.evidence ?? {}), title: c.title, stubUntil: c.stubUntil ?? null, ask: c.ask ?? null, tasks: c.tasks ?? null, corrections: c.corrections ?? null },
     };
@@ -209,7 +211,7 @@ async function recordOutcome(
       await tx.update(runs).set({ decision: outcome.decision }).where(eq(runs.id, run.id));
       await tx
         .update(submissions)
-        .set({ status: outcome.decision.status, updatedAt: new Date() })
+        .set({ status: outcome.decision.status, updatedAt: new Date(), ...(outcome.submissionPatch ?? {}) })
         .where(eq(submissions.id, run.submissionId));
       await tx.insert(runEvents).values({
         orgId: job.org_id,
@@ -250,11 +252,16 @@ async function recordOutcome(
   });
 }
 
-export async function drain({ deadline }: { deadline: number }): Promise<{ ran?: string; attempt?: number }> {
+export async function drain({ deadline }: { deadline: number }): Promise<{ ran?: string; attempt?: number; mail?: string }> {
   const db = await getDb();
   await sweepExhausted(db);
   const job = await claim(db, deadline - Date.now() - 1_000);
-  if (!job) return {};
+  if (!job) {
+    // No pipeline work: send one queued message instead (the outbox rides the same heartbeat, §12 point 7).
+    if (deadline - Date.now() < 15_000) return {};
+    const m = await sendOne(db);
+    return m ? { mail: m.sent ? "sent" : m.failed ? "failed" : "retry" } : {};
+  }
 
   const stage = STAGES[stageIndex(job.stage)];
   const [run] = await db.select().from(runs).where(eq(runs.id, job.run_id));

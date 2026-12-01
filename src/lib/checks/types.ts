@@ -31,6 +31,8 @@ export interface CheckResult {
   ask?: string;
   tasks?: TaskSpec[];
   corrections?: Correction[];
+  /** Resubmission: nothing this check reads changed, so the previous attempt's result is reused (§7). */
+  carriedOver?: boolean;
 }
 
 export type DocRead = {
@@ -43,6 +45,8 @@ export type DocRead = {
   ms: number;
   /** What the rungs above OCR did for this document (AI: fixtures only; then a person). */
   ladder?: { needed: string[]; outcome: string; calls: number; provider?: string; filled: string[]; classifiedByAi?: boolean };
+  /** Set on a document copied unchanged into a resubmission: its read is reused, never re-run. */
+  carriedFromAttempt?: number;
 };
 
 export type DocView = { id: string; slot: string; filename: string; sha256: string; mime: string; read: DocRead | null };

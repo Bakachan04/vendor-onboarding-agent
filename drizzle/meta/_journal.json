@@ -15,6 +15,13 @@
       "when": 1796072379868,
       "tag": "0001_app_meta",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796113836674,
+      "tag": "0002_outbox_sender",
+      "breakpoints": true
     }
   ]
 }

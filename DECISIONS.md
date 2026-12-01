@@ -388,3 +388,27 @@ Build: one org, so pooling is designed, not built. `org_id` everywhere, pooled v
 
 **Interview line.** "The model is the third rung of four and it can't decide anything: only our own fixture files can reach it, its answers are schema-checked and validated like any OCR read, and when it isn't there — no key, quota, or a real vendor's document — a person reads the value, and the reviewer has to type it, not just agree."
 
+## 15. Day 5 build: email, the resubmission loop, people's decisions, and the dashboard
+
+**Sending.** The outbox sender rides `drain()`: when there's no pipeline job to run, a request sends one queued message (claim with a 30 s lease → send through Gmail SMTP with nodemailer → mark sent). A crash after the server accepted the message and before it's marked sent means it's sent again with the **same Message-ID** (tested against an in-process SMTP server: U-FI-3). Failures back off 30 s → 60 s → 120 s → 240 s; after 5 the row is `failed` and an `email_failed` task is raised — never dropped. Email is a notification, not the record.
+
+**Nobody real gets a demo email (Assumption 13).** Several fixture addresses could be real companies' mailboxes. The demo org delivers everything to `MAIL_REDIRECT_TO`, the original recipient in the subject (`[demo, to finance@brightprint.in] …`); with no redirect set it sends nothing and the UI says why. The rule is code (`routeFor`), tested, and a real org bypasses it.
+
+**What each outcome sends (§6).** Intake: the identical receipt (and for a bank change, the notice to the contact on file). Awaiting vendor: one email listing every ask in plain language, typed values first, with a one-time resubmit link. Approved: the vendor's approval, including any correction we made from their documents in their words ("You entered GSTIN …; your documents show …, so we've used that"), plus procurement's notice with the bank-verification reminder. Rejected: **nothing until a person confirms** — then the generic rejection, reason category only. Security review: the internal alert only. Templates, no AI.
+
+**The resubmit link.** A capability token whose SHA-256 is stored on the submission (never the token), expiring with the invite window, redeemed atomically with the new attempt (a second use fails). The page shows only what was asked, each with its original ask beside it, and accepts only those fields and those document slots.
+
+**Re-run only what changed, at check granularity (§7).** Each check declares what it reads (`checks/deps.ts`: typed fields and document slots). A resubmission records what changed; unchanged documents are copied with their reads (no re-OCR, no AI); a check whose inputs didn't change is carried over from the previous attempt, marked `carried_over`, its explanation saying so; Stage 6 and the decision always re-run. F5 attempt 2 re-runs the GSTIN and certificate checks (V1–V3, X1, X2, X4–X6, the certificate's D2/E/D3) and carries 22 others. Same pinned rule set throughout.
+
+**A person's decision.** Approve / Reject / Request info need a note; approving a case held for security also needs an independent verification source (and a URL or note for "website" / "other"); a held rejection is confirmed with one click. Closing a bank-verification task needs a source (U-IN-8). Every action lands in the append-only audit log with the person's name. No login yet: a labelled `demo:reviewer` stands in.
+
+**Dashboard.** KPIs from stored data (auto-approved share = approved without a person's approval); the method mix counts every value actually read (carried copies count once), drawn as one stacked bar in the reference categorical palette (validated: CVD ΔE ≥ 9.1, normal ≥ 22.9; two slots under 3:1 on white, so the legend doubles as the table with every value). OCR jobs and AI calls per onboarding; the accuracy panel shows the auto-approve mode and why, the audit bound ("0 in N → under 3/N"), and false-alarm rates per check from how people resolved its tasks.
+
+**Not done, and said so.**
+- Approving a new vendor doesn't yet add it to the vendor master (with `bank_verification: not_verified` and `payment_release: blocked`): doing so now would make every repeated sample run a "possible duplicate" (M1). It lands with `demo:reset` (Day 6).
+- "Request info" emails the person's note but has no resubmit form of its own (it isn't tied to a check); the vendor replies by email.
+- Audit-task resolution (`audit_correct` / `false_approval`) and the auto-off it triggers (U-EX-8) aren't wired to a screen yet.
+- A real email has gone through only the in-process SMTP server; the live inbox needs `GMAIL_USER`, `GMAIL_APP_PASSWORD` and `MAIL_REDIRECT_TO` in Vercel.
+
+**Interview line.** "Every message is a row written with the decision it reports, sent at-least-once with a stable Message-ID; the resubmit link is a hashed one-time capability; and when the vendor fixes one thing, only the checks that read that one thing run again — the rest carry over, labelled."
+

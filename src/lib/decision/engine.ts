@@ -103,7 +103,11 @@ export function decide(input: DecisionInput): Decision {
       summary: `We need ${fixable.length === 1 ? "one thing" : `${fixable.length} things`} from the vendor: ${fixable.map((c) => c.title.toLowerCase()).join("; ")}.`,
       nextAction: "The vendor gets one email listing each item, with a resubmit link (sending arrives on Day 5).",
       reasons: fixable.map(reasonOf),
-      asks: fixable.filter((c) => c.ask).map((c) => ({ checkId: c.checkId, text: c.ask! })),
+      // Typed values first (quickest to fix), then documents to upload — the order of the F5 email in SPEC.md §8.
+      asks: fixable
+        .filter((c) => c.ask)
+        .sort((a, b) => Number(a.checkId.startsWith("D")) - Number(b.checkId.startsWith("D")))
+        .map((c) => ({ checkId: c.checkId, text: c.ask! })),
       tasks: [],
     };
 

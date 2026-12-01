@@ -2,9 +2,10 @@
 // document's OCR is its own job, §11/§12). Audit isn't a job: every stage writes to the audit log as it goes.
 // Checks not built yet report status "stub" with the day they land, and the UI badges them
 // (CLAUDE.md: no mocked stages, no fake progress).
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import type { DB } from "@/db/client";
-import { checkResults, documentBlobs, documents, submissions, tasks } from "@/db/schema";
+import { checkResults, documentBlobs, documents, runs, submissions, tasks } from "@/db/schema";
+import { unaffected } from "@/lib/checks/deps";
 import { loadCheckContext } from "@/lib/checks/context";
 import { X1, X2, X3, X4, X5, X6, X6entity, X7, X8, effectiveRecord } from "@/lib/checks/crossref";
 import { D1, D2, D3, D4 } from "@/lib/checks/documents";
@@ -12,8 +13,8 @@ import { M1, M2, M3, M4, M5, M6, M7 } from "@/lib/checks/master";
 import type { CheckResult, DocRead, TaskSpec } from "@/lib/checks/types";
 import { VALIDATION_CHECKS } from "@/lib/checks/validation";
 import type { OutboxMessage } from "@/lib/comms/outbox";
-import { securityAlert, PROCUREMENT_CONTACT } from "@/lib/comms/templates";
-import { sha256Hex } from "@/lib/crypto";
+import { appUrl, approval, procurementApproved, securityAlert, vendorAsks, PROCUREMENT_CONTACT } from "@/lib/comms/templates";
+import { newToken, sha256Hex } from "@/lib/crypto";
 import { STATUS } from "@/lib/status";
 import { decide, type Decision } from "@/lib/decision/engine";
 import { DOC_TYPE_LABEL } from "@/lib/extract/classify";
@@ -39,6 +40,8 @@ export interface StageOutcome {
   tasks?: (TaskSpec & { sourceCheckIds: string[] })[];
   /** Messages written to the outbox in the same transaction as this stage's result (SPEC.md §12 point 7). */
   outbox?: OutboxMessage[];
+  /** Submission fields written with the decision (e.g. the hash of a new resubmit link). */
+  submissionPatch?: { resubmitToken?: string | null; resubmitExpiresAt?: Date | null };
 }
 
 export interface StageDef {
@@ -50,6 +53,30 @@ export interface StageDef {
 }
 
 const stub = (checkId: string, title: string, explanation: string, stubUntil: string): StageCheck => ({ checkId, status: "stub", title, explanation, stubUntil });
+
+type Carry = { changed: Set<string>; prev: Map<string, CheckResult>; previousAttempt: number } | null;
+
+/** For a resubmission: what changed, and the previous attempt's results to carry over (SPEC.md §7). */
+async function carryContext(db: DB, runId: string): Promise<Carry> {
+  const [run] = await db.select().from(runs).where(eq(runs.id, runId));
+  const changed = (run.metrics as { changed?: string[] }).changed;
+  if (!changed) return null;
+  const [prevRun] = await db
+    .select()
+    .from(runs)
+    .where(and(eq(runs.submissionId, run.submissionId), eq(runs.attempt, run.attempt - 1)))
+    .orderBy(desc(runs.startedAt))
+    .limit(1);
+  if (!prevRun) return null;
+  return { changed: new Set(changed), prev: new Map((await storedChecks(db, prevRun.id)).map((c) => [c.checkId, c])), previousAttempt: run.attempt - 1 };
+}
+
+/** The previous attempt's result when nothing this check reads changed; otherwise the fresh one. */
+function carried(c: StageCheck, k: Carry): StageCheck {
+  if (!k || !unaffected(c.checkId, k.changed)) return c;
+  const p = k.prev.get(c.checkId);
+  return p ? { ...p, carriedOver: true, explanation: `${p.explanation} (Carried over from attempt ${k.previousAttempt}: nothing it reads changed.)` } : c;
+}
 
 async function loadDocs(ctx: StageContext) {
   return ctx.db
@@ -150,8 +177,18 @@ export const STAGES: StageDef[] = [
     async run(ctx) {
       const docs = await loadDocs(ctx);
       const cctx = await loadCheckContext(ctx.db, ctx.runId);
+      const k = await carryContext(ctx.db, ctx.runId);
       const checks: StageCheck[] = [D1(cctx)];
       for (const d of docs) {
+        const prior = d.extraction as DocRead | null;
+        if (prior?.carriedFromAttempt && k) {
+          // Unchanged since the last attempt: its read and checks stand.
+          for (const id of [`D0.${d.slot}`, `D2.${d.slot}`]) {
+            const p = k.prev.get(id);
+            if (p) checks.push(carried(p, k));
+          }
+          continue;
+        }
         // Digital PDFs: the text layer is cheap, so classify now. Images and scans wait for OCR (Extraction).
         const read = d.mime === "application/pdf" ? await readTextLayer(await blobOf(ctx.db, d.sha256), d.slot) : null;
         checks.push({
@@ -178,6 +215,12 @@ export const STAGES: StageDef[] = [
     async run(ctx) {
       const [d] = await ctx.db.select().from(documents).where(eq(documents.id, ctx.documentId!));
       const cctx = await loadCheckContext(ctx.db, ctx.runId);
+      const prior = d.extraction as DocRead | null;
+      const k = await carryContext(ctx.db, ctx.runId);
+      if (prior?.carriedFromAttempt && k) {
+        const reused = [`D2.${d.slot}`, `E.${d.slot}`, `D3.${d.slot}`, `D4.${d.slot}`].map((id) => k.prev.get(id)).filter((c): c is CheckResult => !!c);
+        if (reused.length) return { checks: reused.map((c) => carried(c, k)) };
+      }
       const bytes = await blobOf(ctx.db, d.sha256);
       const stored = d.extraction as DocRead | null;
       const checks: StageCheck[] = [];
@@ -210,7 +253,8 @@ export const STAGES: StageDef[] = [
     budgetMs: 15_000,
     async run(ctx) {
       const cctx = await loadCheckContext(ctx.db, ctx.runId);
-      return { checks: VALIDATION_CHECKS.map((c) => c(cctx)) };
+      const k = await carryContext(ctx.db, ctx.runId);
+      return { checks: VALIDATION_CHECKS.map((c) => carried(c(cctx), k)) };
     },
   },
   {
@@ -219,9 +263,10 @@ export const STAGES: StageDef[] = [
     budgetMs: 15_000,
     async run(ctx) {
       const cctx = await loadCheckContext(ctx.db, ctx.runId);
+      const k = await carryContext(ctx.db, ctx.runId);
       const first = [X1(cctx), X2(cctx), X3(cctx)];
       const { record } = effectiveRecord(cctx, first);
-      return { checks: [...first, X4(cctx, record.gstin), X5(cctx), X6(cctx), X6entity(cctx), X7(cctx), X8(cctx)] };
+      return { checks: [...first, X4(cctx, record.gstin), X5(cctx), X6(cctx), X6entity(cctx), X7(cctx), X8(cctx)].map((c) => carried(c, k)) };
     },
   },
   {
@@ -288,7 +333,41 @@ export const STAGES: StageDef[] = [
           }),
         });
       }
-      return { checks: [], decision, tasks: decision.tasks, outbox: out };
+      // Vendor-facing and procurement messages for the outcome (§6). Templates only; keyed per run, so a
+      // retried stage can't enqueue twice and a re-evaluation writes its own.
+      let submissionPatch: StageOutcome["submissionPatch"];
+      const key = (t: string) => `${ctx.submissionId}:${t}:${ctx.runId}`;
+      const { record } = effectiveRecord(cctx, all);
+      const vendorName = record.entity_type === "Proprietorship" && record.trade_name ? record.trade_name : record.legal_name;
+      if (decision.status === STATUS.pendingVendor && decision.asks.length) {
+        // One-time resubmit link: only its hash is stored; the link itself lives in the queued email.
+        const { token, hash } = newToken();
+        const days = cctx.params.invite_expiry_days;
+        submissionPatch = { resubmitToken: hash, resubmitExpiresAt: new Date(Date.now() + days * 86_400_000) };
+        out.push({
+          key: key("vendor_asks"),
+          to: cctx.form.contact_email,
+          channel: "vendor",
+          ...vendorAsks({ name: cctx.form.contact_name, vendor: vendorName, submissionId: ctx.submissionId, asks: decision.asks.map((a) => a.text), link: `${appUrl()}/resubmit/${token}`, expiresDays: days }),
+        });
+        decision.nextAction = "The vendor has an email listing each item, with a one-time resubmit link. Their resubmission starts a new attempt; only what changed is re-checked.";
+      }
+      if (decision.status === STATUS.approved) {
+        if (cctx.submissionType === "new")
+          out.push({
+            key: key("approval"),
+            to: cctx.form.contact_email,
+            channel: "vendor",
+            ...approval({ name: cctx.form.contact_name, vendor: vendorName, submissionId: ctx.submissionId, corrections: decision.corrections }),
+          });
+        out.push({
+          key: key("procurement_approved"),
+          to: PROCUREMENT_CONTACT,
+          channel: "internal",
+          ...procurementApproved({ vendor: vendorName, submissionId: ctx.submissionId, notes: decision.notes.map((n) => `${n.checkId}: ${n.title}`), autoApproved: cctx.params.auto_approve === "on" }),
+        });
+      }
+      return { checks: [], decision, tasks: decision.tasks, outbox: out, submissionPatch };
     },
   },
   {

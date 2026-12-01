@@ -14,8 +14,8 @@ export async function GET(req: Request) {
   const ran: string[] = [];
   while (Date.now() < deadline) {
     const r = await drain({ deadline });
-    if (!r.ran) break;
-    ran.push(`${r.ran}#${r.attempt}`);
+    if (!r.ran && !r.mail) break;
+    ran.push(r.ran ? `${r.ran}#${r.attempt}` : `mail:${r.mail}`);
   }
   return NextResponse.json({ ran });
 }

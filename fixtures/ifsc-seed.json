@@ -37,6 +37,13 @@
       "state": "TELANGANA"
     },
     {
+      "ifsc": "HDFC0007517",
+      "bank": "HDFC Bank",
+      "branch": "GUINDY INDUSTRIAL ESTATE",
+      "city": "CHENNAI",
+      "state": "TAMIL NADU"
+    },
+    {
       "ifsc": "ICIC0000011",
       "bank": "ICICI Bank",
       "branch": "MUMBAIANDHERI WEST",

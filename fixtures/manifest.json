@@ -14,6 +14,15 @@
     "F3/cancelled-cheque.pdf": "bc25584c5d1914f47b11c54ad7e22b6ceb80b9b82831249b0cc68bedcc537e46",
     "F3/submission.json": "391d5cfed826dbfbcd07895a882cf67ebca28502324d05c632d0e59197ec80d1",
     "F4/bank-letter.pdf": "71c2c57be5c6681c8bbaaef1c43f0d12479ddaae5e3c6d4934a325c0db897115",
-    "F4/submission.json": "18aa3cc34bfcccee2d03a37dd2a6408efc34ba4acf369002b00e1b8ed9461a98"
+    "F4/submission.json": "18aa3cc34bfcccee2d03a37dd2a6408efc34ba4acf369002b00e1b8ed9461a98",
+    "F5/pan-card-in-gst-slot.pdf": "1f8fd5d220eeef7b18f7dc38862fd64ab52f00b3e8f3935b63da95f88d5f9358",
+    "F5/e-pan.pdf": "1f8fd5d220eeef7b18f7dc38862fd64ab52f00b3e8f3935b63da95f88d5f9358",
+    "F5/cancelled-cheque.pdf": "a856de9a66164e0c5c1576a71258c66c07f1ee93610163db1191083041e87104",
+    "F5/gst-certificate.pdf": "a953b55d3ee12436cc5ac7280d08180eba4a2e1a1bf6626cf1a7151e1ae84cb1",
+    "F5/submission.json": "3557c14faceaab91e73d461acba2b3ace264d45dba75791a4b8ce1c620de22e8",
+    "F5b/gst-certificate.pdf": "a953b55d3ee12436cc5ac7280d08180eba4a2e1a1bf6626cf1a7151e1ae84cb1",
+    "F5b/e-pan.pdf": "1f8fd5d220eeef7b18f7dc38862fd64ab52f00b3e8f3935b63da95f88d5f9358",
+    "F5b/cancelled-cheque.pdf": "a856de9a66164e0c5c1576a71258c66c07f1ee93610163db1191083041e87104",
+    "F5b/submission.json": "05ccb628b18dfc69e8b15b44e954751185ab4c2c1bb69c6d687a96ae80d1a977"
   }
 }

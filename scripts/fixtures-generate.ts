@@ -420,6 +420,8 @@ type Fixture = {
   invite: { sponsorName: string; sponsorReason: string; vendorName: string; contactName: string; contactEmail: string; contactPhone: string; contactSource: string } | null;
   form: Record<string, unknown>;
   files: Record<string, { name: string; bytes: Buffer }>;
+  /** F5: what the vendor sends through the resubmit link (attempt 2). */
+  resubmit?: { form: Record<string, string>; files: Record<string, { name: string; bytes: Buffer }> };
 };
 
 async function buildFixtures(): Promise<Fixture[]> {
@@ -710,7 +712,112 @@ async function buildFixtures(): Promise<Fixture[]> {
       },
     },
   };
-  return [F1, F2, F3, F4];
+  // F5 / F5b — Greenleaf Facility Services LLP (SPEC.md §8). Same documents; different typing mistakes.
+  const greenleafGstin = "33AAQFG3398B1ZC";
+  for (const g of [greenleafGstin, "33AAQFG0998B1ZC"]) if (!gstinValid(g)) throw new Error(`${g} should pass the checksum`);
+  const greenleafCert = await gstCertificate({
+    gstin: greenleafGstin,
+    legalName: "GREENLEAF FACILITY SERVICES LLP",
+    tradeName: "GREENLEAF FACILITY SERVICES",
+    constitution: "Limited Liability Partnership",
+    address: ["No. 9, SIDCO Industrial Estate, Guindy,", "Chennai, Tamil Nadu, 600032"],
+    liabilityDate: "01/10/2018",
+    issueDate: "15/10/2018",
+    officer: { name: "Sample Officer (Test Data)", designation: "Assistant Commissioner", office: "Guindy Assessment Circle" },
+    people: [
+      { name: "LATHA KRISHNAMURTHY", designation: "Designated Partner", state: "Tamil Nadu" },
+      { name: "SURESH BALAN", designation: "Designated Partner", state: "Tamil Nadu" },
+    ],
+  });
+  const greenleafPan = await panCard({ pan: "AAQFG3398B", name: "GREENLEAF FACILITY SERVICES LLP", dateLabel: "Date of Incorporation/Formation", date: "21/08/2018" });
+  const greenleafCheque = await chequePdf({
+    bank: "HDFC BANK",
+    branchLine: "Guindy Industrial Estate Branch, Chennai 600032",
+    ifsc: "HDFC0007517",
+    accountNumber: "50200048812277",
+    holder: "GREENLEAF FACILITY SERVICES LLP",
+    micr: "600240079",
+    chequeNo: "000118",
+  });
+  const greenleafInvite = {
+    sponsorName: "Kavya Raman (Admin and facilities)",
+    sponsorReason: "Housekeeping and pantry services for the Chennai office",
+    vendorName: "Greenleaf Facility Services LLP",
+    contactName: "Latha Krishnamurthy",
+    contactEmail: "accounts@greenleaf-facility.in",
+    contactPhone: "+91 44 4210 5500",
+    contactSource: "quote",
+  };
+  const greenleafForm = (gstin: string) => ({
+    legal_name: "Greenleaf Facility Services LLP",
+    trade_name: "",
+    entity_type: "LLP",
+    country: "India",
+    address_line: "No. 9, SIDCO Industrial Estate, Guindy",
+    city: "Chennai",
+    state: "Tamil Nadu",
+    pincode: "600032",
+    pan: "AAQFG3398B",
+    gstin,
+    not_gst_registered: false,
+    tax_id: "",
+    account_holder: "Greenleaf Facility Services LLP",
+    account_number: "50200048812277",
+    account_number_confirm: "50200048812277",
+    ifsc: "HDFC0007517",
+    iban: "",
+    swift: "",
+    contact_name: "Latha Krishnamurthy",
+    contact_email: "accounts@greenleaf-facility.in",
+    contact_phone: "+91 44 4210 5500",
+    msme_registered: false,
+    udyam_number: "",
+    note_to_procurement: "",
+    test_data_confirmed: true,
+  });
+
+  const F5: Fixture = {
+    id: "F5",
+    type: "new",
+    title: "Incomplete, completed through the resubmit link",
+    expected: {
+      status: "Pending — awaiting vendor",
+      notes: [
+        "Attempt 1: GSTIN typed 33AAQFG4398B1ZC fails its checksum (V2), and the GST-certificate slot holds the PAN card (D2)",
+        "One email lists both asks with a one-time resubmit link",
+        "Attempt 2: GSTIN 33AAQFG3398B1ZC + the real certificate → only affected checks re-run → Approved",
+      ],
+    },
+    invite: greenleafInvite,
+    form: greenleafForm("33AAQFG4398B1ZC"),
+    files: {
+      gst_certificate: { name: "pan-card-in-gst-slot.pdf", bytes: greenleafPan },
+      pan_card: { name: "e-pan.pdf", bytes: greenleafPan },
+      bank_proof: { name: "cancelled-cheque.pdf", bytes: greenleafCheque },
+    },
+    resubmit: {
+      form: { gstin: greenleafGstin },
+      files: { gst_certificate: { name: "gst-certificate.pdf", bytes: greenleafCert } },
+    },
+  };
+
+  const F5b: Fixture = {
+    id: "F5b",
+    type: "new",
+    title: "Typo that still passes the checksum — corrected from the certificate",
+    expected: {
+      status: "Approved",
+      notes: ["X2 INFO: you entered 33AAQFG0998B1ZC; your certificate shows 33AAQFG3398B1ZC — we've used the certificate", "X1 compares certificate vs PAN card → PASS"],
+    },
+    invite: greenleafInvite,
+    form: greenleafForm("33AAQFG0998B1ZC"),
+    files: {
+      gst_certificate: { name: "gst-certificate.pdf", bytes: greenleafCert },
+      pan_card: { name: "e-pan.pdf", bytes: greenleafPan },
+      bank_proof: { name: "cancelled-cheque.pdf", bytes: greenleafCheque },
+    },
+  };
+  return [F1, F2, F3, F4, F5, F5b];
 }
 
 // ---------- vendor master ----------
@@ -755,7 +862,17 @@ async function main() {
       files[slot] = file.name;
       if (file.bytes.length > 1_000_000) throw new Error(`${fx.id}/${file.name} is over 1 MB; the browser would re-encode it and change its hash (DECISIONS #12)`);
     }
-    const submission = { id: fx.id, type: fx.type, title: fx.title, expected: fx.expected, invite: fx.invite, form: fx.form, files };
+    let resubmit: { form: Record<string, string>; files: Record<string, string> } | undefined;
+    if (fx.resubmit) {
+      const rfiles: Record<string, string> = {};
+      for (const [slot, file] of Object.entries(fx.resubmit.files)) {
+        writeFileSync(path.join(dir, file.name), file.bytes);
+        manifest.files[`${fx.id}/${file.name}`] = sha256(file.bytes);
+        rfiles[slot] = file.name;
+      }
+      resubmit = { form: fx.resubmit.form, files: rfiles };
+    }
+    const submission = { id: fx.id, type: fx.type, title: fx.title, expected: fx.expected, invite: fx.invite, form: fx.form, files, ...(resubmit ? { resubmit } : {}) };
     const json = JSON.stringify(submission, null, 2) + "\n";
     writeFileSync(path.join(dir, "submission.json"), json);
     manifest.files[`${fx.id}/submission.json`] = sha256(json);

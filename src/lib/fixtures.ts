@@ -15,6 +15,7 @@ export type FixtureDef = {
   invite: { sponsorName: string; sponsorReason: string; vendorName: string; contactName: string; contactEmail: string; contactPhone: string; contactSource: "quote" | "email_thread" | "meeting" | "other" } | null;
   form: Record<string, unknown>;
   files: Record<string, string>;
+  resubmit?: { form: Record<string, string>; files: Record<string, string> };
 };
 
 export const FIXTURES = index as FixtureDef[];
@@ -44,10 +45,11 @@ export function matchFixture(form: Record<string, unknown>, files: { slot: strin
   return null;
 }
 
-export function fixtureFiles(id: string): { slot: string; filename: string; bytes: Buffer }[] {
+export function fixtureFiles(id: string, which: "files" | "resubmit" = "files"): { slot: string; filename: string; bytes: Buffer }[] {
   const fx = FIXTURES.find((f) => f.id === id);
   if (!fx) throw new Error(`Unknown fixture ${id}`);
-  return Object.entries(fx.files).map(([slot, filename]) => {
+  const files = which === "resubmit" ? (fx.resubmit?.files ?? {}) : fx.files;
+  return Object.entries(files).map(([slot, filename]) => {
     const bytes = readFileSync(path.join(process.cwd(), "fixtures", fx.id, filename));
     if (HASHES[`${fx.id}/${filename}`] !== sha256Hex(bytes)) throw new Error(`${fx.id}/${filename} doesn't match fixtures/manifest.json; regenerate and commit both`);
     return { slot, filename, bytes };
