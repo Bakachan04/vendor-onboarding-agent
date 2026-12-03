@@ -6,6 +6,9 @@
 import type { CheckResult, Correction, TaskSpec } from "@/lib/checks/types";
 import { STATUS } from "@/lib/status";
 
+/** "GSTIN checksum" keeps its capitals mid-sentence; "Names agree" becomes "names agree". */
+const inSentence = (t: string) => (/^[A-Z]{2}/.test(t) ? t : t[0].toLowerCase() + t.slice(1));
+
 export type DecisionInput = {
   checks: CheckResult[];
   corrections: Correction[];
@@ -75,7 +78,7 @@ export function decide(input: DecisionInput): Decision {
     return {
       ...base,
       status: STATUS.rejected,
-      summary: `Rejected: the documents disagree about who this vendor is (${identity.map((c) => `${c.checkId}, ${c.title.toLowerCase()}`).join("; ")}). ${identity[0].explanation}`,
+      summary: `Rejected: the documents disagree about who this vendor is (${identity.map((c) => `${c.checkId}, ${inSentence(c.title)}`).join("; ")}). ${identity[0].explanation}`,
       nextAction: "A procurement user confirms the rejection with one click before the vendor is told (the notice is held until then).",
       reasons: identity.map(reasonOf),
       tasks: [{ kind: "signoff", title: "Confirm rejection before the vendor is notified", payload: { outcome: "rejected" }, sourceCheckIds: identity.map((c) => c.checkId) }],
@@ -84,7 +87,7 @@ export function decide(input: DecisionInput): Decision {
     return {
       ...base,
       status: STATUS.pendingSecurity,
-      summary: `Held for security review: ${risk.map((c) => `${c.checkId} (${c.title.toLowerCase()})`).join("; ")}. The requester gets nothing beyond the standard receipt.`,
+      summary: `Held for security review: ${risk.map((c) => `${c.checkId} (${inSentence(c.title)})`).join("; ")}. The requester gets nothing beyond the standard receipt.`,
       nextAction: "Procurement verifies through an independent contact source before anything changes. Do not use any phone number or email from this submission.",
       reasons: risk.map(reasonOf),
       tasks: [securityTask(risk)],
@@ -102,7 +105,7 @@ export function decide(input: DecisionInput): Decision {
     return {
       ...base,
       status: STATUS.pendingVendor,
-      summary: `We need ${fixable.length === 1 ? "one thing" : `${fixable.length} things`} from the vendor: ${fixable.map((c) => c.title.toLowerCase()).join("; ")}.`,
+      summary: `We need ${fixable.length === 1 ? "one thing" : `${fixable.length} things`} from the vendor: ${fixable.map((c) => inSentence(c.title)).join("; ")}.`,
       nextAction: "The vendor gets one email listing each item, with a one-time resubmit link.",
       reasons: fixable.map(reasonOf),
       // Typed values first (quickest to fix), then documents to upload — the order of the F5 email in SPEC.md §8.

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { ClipboardCheckIcon, ShieldAlertIcon } from "lucide-react";
+import { PageHeader, SectionHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { listTasks, VALUE_TASKS, type TaskRow } from "@/lib/tasks";
 import { CloseVerificationTask } from "../submissions/[id]/review-panel";
@@ -25,7 +27,7 @@ const KIND: Record<string, string> = {
 
 function ValueTask({ t }: { t: TaskRow }) {
   return (
-    <li className="grid gap-5 rounded-xl border bg-card p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <li className="grid gap-6 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-3">
         <TaskHeader t={t} />
         <p className="text-sm">{t.title}</p>
@@ -47,14 +49,16 @@ function ValueTask({ t }: { t: TaskRow }) {
 function TaskHeader({ t }: { t: TaskRow }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium">{KIND[t.kind] ?? t.kind}</span>
-      <span className="font-medium">{t.vendor}</span>
-      {t.submissionStatus && <StatusBadge status={t.submissionStatus} />}
-      {t.runId && (
-        <Link href={`/runs/${t.runId}`} className="text-xs text-primary hover:underline">
-          View run
+      <span className="eyebrow">{KIND[t.kind] ?? t.kind}</span>
+      <span className="text-muted-foreground/40">/</span>
+      {t.runId ? (
+        <Link href={`/runs/${t.runId}`} className="text-sm font-medium hover:underline">
+          {t.vendor}
         </Link>
+      ) : (
+        <span className="text-sm font-medium">{t.vendor}</span>
       )}
+      {t.submissionStatus && <StatusBadge status={t.submissionStatus} />}
       <span className="ml-auto text-xs text-muted-foreground tabular">{when.format(t.createdAt)}</span>
     </div>
   );
@@ -63,15 +67,15 @@ function TaskHeader({ t }: { t: TaskRow }) {
 function OtherTask({ t }: { t: TaskRow }) {
   const security = t.kind === "security_review" || t.kind === "bank_verification";
   return (
-    <li className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+    <li className="flex flex-col gap-2.5 p-5">
       <TaskHeader t={t} />
+      <p className="text-sm">{t.title}</p>
       {security && (
-        <p className="flex items-center gap-2 text-sm font-medium text-st-security">
-          <ShieldAlertIcon aria-hidden className="size-4" /> Do not use any phone number or email from this submission.
+        <p className="flex w-fit items-center gap-2 rounded-md bg-st-security-bg px-2.5 py-1.5 text-xs font-medium text-st-security">
+          <ShieldAlertIcon aria-hidden className="size-3.5" /> Do not use any phone number or email from this submission.
         </p>
       )}
-      <p className="text-sm text-muted-foreground">{t.title}</p>
-      {typeof t.payload.verify === "string" && <p className="text-sm">{t.payload.verify}</p>}
+      {typeof t.payload.verify === "string" && <p className="text-sm text-muted-foreground">{t.payload.verify}</p>}
       {Array.isArray(t.payload.signals) && (
         <ul className="list-disc pl-5 text-xs text-muted-foreground">
           {(t.payload.signals as string[]).map((s) => (
@@ -80,10 +84,12 @@ function OtherTask({ t }: { t: TaskRow }) {
         </ul>
       )}
       {t.kind === "bank_verification" ? (
-        <CloseVerificationTask taskId={t.id} />
+        <div className="max-w-md">
+          <CloseVerificationTask taskId={t.id} />
+        </div>
       ) : t.kind === "security_review" || t.kind === "signoff" ? (
         t.submissionId && (
-          <Link href={`/submissions/${t.submissionId}`} className="text-sm text-primary hover:underline">
+          <Link href={`/submissions/${t.submissionId}`} className={buttonVariants({ variant: "outline", size: "sm", className: "w-fit" })}>
             Decide on the submission page
           </Link>
         )
@@ -99,20 +105,19 @@ export default async function TasksPage() {
   const value = open.filter((t) => (VALUE_TASKS as readonly string[]).includes(t.kind));
   const other = open.filter((t) => !(VALUE_TASKS as readonly string[]).includes(t.kind));
   const done = all.filter((t) => t.status === "resolved").slice(0, 10);
+  const audits = other.filter((t) => t.kind === "audit");
+  const reviews = other.filter((t) => t.kind !== "audit");
   return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Tasks</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          What the automation hands to a person. A value you enter is treated as exact and goes through the same validators; once a submission&apos;s value tasks are
-          done, its checks re-run.
-        </p>
-      </div>
+    <div className="flex flex-col gap-9">
+      <PageHeader
+        title="Tasks"
+        description="What the automation hands to a person. A value you enter goes through the same validators, and once a submission's value tasks are done its checks re-run."
+      />
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Values to enter or confirm · {value.length}</h2>
+        <SectionHeader title="Values to enter or confirm" meta={`${value.length} open`} />
         {value.length === 0 ? (
-          <Empty className="rounded-xl border border-dashed bg-card py-10">
+          <Empty className="rounded-lg border border-dashed bg-card py-10">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <ClipboardCheckIcon />
@@ -122,7 +127,7 @@ export default async function TasksPage() {
             </EmptyHeader>
           </Empty>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col divide-y rounded-lg border bg-card">
             {value.map((t) => (
               <ValueTask key={t.id} t={t} />
             ))}
@@ -130,12 +135,33 @@ export default async function TasksPage() {
         )}
       </section>
 
-      {other.length > 0 && (
+      {reviews.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-base font-semibold">Reviews and follow-ups · {other.length}</h2>
-          <ul className="grid gap-3 lg:grid-cols-2">
-            {other.map((t) => (
+          <SectionHeader title="Reviews and verification" meta={`${reviews.length} open`} />
+          <ul className="flex flex-col divide-y rounded-lg border bg-card">
+            {reviews.map((t) => (
               <OtherTask key={t.id} t={t} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {audits.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <SectionHeader title="Audits of auto-approvals" meta={`${audits.length} open`} />
+          <ul className="flex flex-col divide-y rounded-lg border bg-card text-sm">
+            {audits.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
+                {t.runId ? (
+                  <Link href={`/runs/${t.runId}`} className="font-medium hover:underline">
+                    {t.vendor}
+                  </Link>
+                ) : (
+                  <span className="font-medium">{t.vendor}</span>
+                )}
+                <span className="text-muted-foreground">{t.title}</span>
+                <span className="tabular ml-auto text-xs text-muted-foreground">{when.format(t.createdAt)}</span>
+              </li>
             ))}
           </ul>
         </section>
@@ -143,11 +169,11 @@ export default async function TasksPage() {
 
       {done.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold text-muted-foreground">Recently resolved</h2>
-          <ul className="flex flex-col divide-y rounded-xl border bg-card text-sm">
+          <SectionHeader title="Recently resolved" />
+          <ul className="flex flex-col divide-y rounded-lg border bg-card text-sm">
             {done.map((t) => (
-              <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
-                <span className="rounded bg-muted px-1.5 py-0.5 text-xs">{KIND[t.kind] ?? t.kind}</span>
+              <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
+                <span className="eyebrow w-32">{KIND[t.kind] ?? t.kind}</span>
                 <span>{t.vendor}</span>
                 <span className="text-muted-foreground">{t.title}</span>
                 <span className="ml-auto font-mono text-xs text-muted-foreground">{t.resolutionReason}</span>

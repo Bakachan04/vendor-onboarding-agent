@@ -35,9 +35,9 @@ export function SubmissionsTable({ rows }: { rows: Dashboard["rows"] }) {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
           <SearchIcon aria-hidden className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search vendor or ref" aria-label="Search submissions" className="h-8 w-56 pl-8" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search vendor or ref" aria-label="Search submissions" className="h-8 w-60 pl-8" />
         </div>
-        <div role="radiogroup" aria-label="Filter by status" className="flex flex-wrap gap-1">
+        <div role="radiogroup" aria-label="Filter by status" className="flex max-w-full overflow-x-auto whitespace-nowrap rounded-md border bg-card p-0.5 shadow-[0_1px_2px_rgb(0_0_0/0.03)]">
           {FILTERS.map((x) => (
             <button
               key={x.key}
@@ -45,7 +45,7 @@ export function SubmissionsTable({ rows }: { rows: Dashboard["rows"] }) {
               role="radio"
               aria-checked={f === x.key}
               onClick={() => setF(x.key)}
-              className={`h-8 rounded-md px-2.5 text-xs ${f === x.key ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-muted"}`}
+              className={`h-7 rounded-[5px] px-2.5 text-xs ${f === x.key ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
               {x.label}
             </button>
@@ -55,10 +55,10 @@ export function SubmissionsTable({ rows }: { rows: Dashboard["rows"] }) {
           {shown.length} of {rows.length}
         </span>
       </div>
-      <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="overflow-hidden rounded-lg border bg-card">
         <Table>
           <TableHeader>
-            <TableRow className="bg-muted/50 hover:bg-muted/50">
+            <TableRow className="bg-muted/40 hover:bg-muted/40">
               <TableHead className="pl-4">Vendor</TableHead>
               <TableHead>Type</TableHead>
               <TableHead>Status</TableHead>
@@ -72,18 +72,18 @@ export function SubmissionsTable({ rows }: { rows: Dashboard["rows"] }) {
           <TableBody>
             {shown.map((r) => (
               <TableRow key={r.id}>
-                <TableCell className="pl-4">
+                <TableCell className="h-auto py-2.5 pl-4">
                   <div className="flex items-center gap-2">
-                    <Link href={`/submissions/${r.id}`} className="font-medium hover:underline">
+                    <Link href={r.runId ? `/runs/${r.runId}` : `/submissions/${r.id}`} className="font-medium hover:underline">
                       {r.vendor}
                     </Link>
-                    {r.isFixture && <FlaskConicalIcon aria-label="Sample data" className="size-3 text-muted-foreground" />}
-                    {r.runId && (
-                      <Link href={`/runs/${r.runId}`} className="text-xs text-primary hover:underline">
-                        run
-                      </Link>
+                    {r.isFixture && (
+                      <span title="Sample data" className="inline-flex items-center gap-1 rounded-[4px] bg-muted px-1.5 text-[11px] leading-[18px] text-muted-foreground">
+                        <FlaskConicalIcon aria-hidden className="size-3" /> Sample
+                      </span>
                     )}
                   </div>
+                  <span className="font-mono text-[11px] text-muted-foreground">{r.id.slice(0, 8).toUpperCase()}</span>
                 </TableCell>
                 <TableCell className="text-muted-foreground">{r.type === "new" ? "New vendor" : "Bank change"}</TableCell>
                 <TableCell>

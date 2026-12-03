@@ -24,20 +24,21 @@ You can watch every stage run, live, and open the evidence behind each check.
 ## 1. Get in
 
 1. Open the live app and enter the passcode. You land on **Submissions**, the dashboard.
-2. The dark bar at the top is the procurement console:
+2. The sidebar on the left is the procurement console:
 
    | Page | What it shows |
    |---|---|
    | **Submissions** | KPIs, the dashboard, and every past submission |
    | **Tasks** | What has been handed to a person |
    | **Invites** | Invite a new vendor |
-   | **Vendors** | The existing vendor list the checks compare against |
+   | **Vendor master** | The existing vendor list the checks compare against |
+   | **Sample runs** | Eleven fictional vendors you can run end to end, and **Reset all data** |
 
 ---
 
 ## 2. Quickest path: run a sample
 
-On **Submissions**, the **Run a sample submission** card lists eleven fictional vendors. Click **Run** on any of them.
+Open **Sample runs** in the sidebar (or **Run a sample** on Submissions). It lists eleven fictional vendors with the outcome each should reach. Click **Run** on any of them.
 
 A sample isn't a shortcut. It creates a real invite and submits through the same form, checks and decision as a real vendor, and you're taken straight to its **live run**.
 
@@ -67,7 +68,7 @@ The run page shows the process top to bottom: Intake, Document check, Extraction
 - Each stage shows its state (queued, running, passed, flagged, failed) and its **real duration**. Nothing is animated or delayed.
 - **Extraction** runs one job per document, so you can see each file being read.
 
-**Checks** appear under each stage as they run. Click one to open its evidence:
+**Checks** appear under each stage as they run. Flags and failures are listed; passed and not-applicable checks fold into a line such as "5 passed · Show". Click a check to open its evidence:
 - the rule in plain English;
 - the value read from the document beside the value typed in the form;
 - how it was read;
@@ -135,7 +136,7 @@ Documents the app can't read aren't rejected. They go to a person on the **Tasks
 
 ### A bank-detail change
 Open `/update-bank` (e.g. https://vendor-onboarding-agent-kappa.vercel.app/update-bank).
-- Enter an existing vendor's GSTIN from the **Vendors** page, such as Acme's `29AADCA6612H1ZR`.
+- Enter an existing vendor's GSTIN from the **Vendor master** page, such as Acme's `29AADCA6612H1ZR`.
 - Add the new bank details and a cancelled cheque or bank letter.
 - The vendor's contact on file is notified automatically.
 
@@ -147,7 +148,7 @@ Open `/update-bank` (e.g. https://vendor-onboarding-agent-kappa.vercel.app/updat
 - **Enter / confirm a value:** the document is shown beside the input. For account numbers you type what the image shows; the app compares it with the vendor's number and never displays it in full. When a submission's value tasks are all done, its checks re-run.
 - **Security reviews and bank verification:** these open with "Do not use any phone number or email from this submission". Closing them requires naming an independent verification source.
 
-**A submission page** (click a vendor name on Submissions) shows:
+**A submission page** (the **Submission details** button on a run; a vendor name on Submissions opens its live run) shows:
 - attempts side by side, with documents per attempt;
 - every email;
 - tasks;
@@ -172,7 +173,7 @@ Reviewer actions on that page:
 
 ## 8. Good to know
 
-- **Reset all data** (on the sample card) deletes every submission, message, task and invite, and restores the original vendor list. Use it to start a clean walkthrough.
+- **Reset all data** (on the Sample runs page) deletes every submission, message, task and invite, and restores the original vendor list. Use it to start a clean walkthrough.
 - **Your own test submissions are deleted after 24 hours**, by design. Samples are kept.
 - **Approval doesn't release money.** An approved vendor joins the vendor list marked **Not bank-verified**, with payments blocked until a call-back verification.
 - **The AI only ever sees the app's own sample files.** Every other upload is read by the PDF text layer or local OCR, or by a person.

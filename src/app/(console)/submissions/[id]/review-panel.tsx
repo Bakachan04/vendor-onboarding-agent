@@ -83,7 +83,7 @@ export function ReviewPanel({ submissionId, actions, needsSource }: { submission
                   role="radio"
                   aria-checked={chosen === a}
                   onClick={() => setChosen(a)}
-                  className={cn("inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm", chosen === a ? "border-primary bg-primary/10 text-primary" : "bg-background text-muted-foreground hover:bg-muted")}
+                  className={cn("inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm", chosen === a ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground shadow-xs hover:bg-muted hover:text-foreground")}
                 >
                   <Icon aria-hidden className="size-3.5" /> {ui.label}
                 </button>

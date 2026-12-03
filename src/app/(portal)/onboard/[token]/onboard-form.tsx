@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CircleCheckIcon, EyeIcon, EyeOffIcon, FileTextIcon, ImageIcon, Loader2Icon, SendIcon, UploadIcon, XIcon } from "lucide-react";
+import { CircleCheckIcon, EyeIcon, EyeOffIcon, FileTextIcon, ImageIcon, Loader2Icon, LockIcon, SendIcon, UploadIcon, XIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { StepNo } from "@/components/step-no";
 import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { shrinkImage, type Resized } from "@/lib/shrink-image";
 import { cn } from "@/lib/utils";
@@ -241,7 +241,7 @@ export function OnboardForm({
         {staff && (
           <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">You&apos;re signed in to the procurement console.</span>{" "}
-            <a className="font-medium text-primary underline" href={`/runs/${done.runId}`}>
+            <a className="font-medium text-link underline" href={`/runs/${done.runId}`}>
               Watch this run live
             </a>
           </p>
@@ -254,9 +254,9 @@ export function OnboardForm({
   const inv = (k: string) => (errors[k] ? true : undefined);
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-10">
-      <FieldSet>
-        <FieldLegend>Business</FieldLegend>
+    <form onSubmit={onSubmit} noValidate className="flex flex-col overflow-hidden rounded-lg border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.03)]">
+      <FieldSet className="border-b p-6 md:p-7 [&>legend+*]:clear-both">
+        <FieldLegend className="float-left mb-2 flex w-full items-center gap-2.5 [&+*]:clear-both"><StepNo n={1} />Business</FieldLegend>
         <FieldGroup className="grid gap-4 sm:grid-cols-2">
           <Field data-invalid={inv("legal_name")} className="sm:col-span-2">
             <FieldLabel htmlFor="legal_name">Legal name as per PAN</FieldLabel>
@@ -313,10 +313,8 @@ export function OnboardForm({
         </FieldGroup>
       </FieldSet>
 
-      <Separator />
-
-      <FieldSet>
-        <FieldLegend>Tax registration</FieldLegend>
+      <FieldSet className="border-b p-6 md:p-7 [&>legend+*]:clear-both">
+        <FieldLegend className="float-left mb-2 flex w-full items-center gap-2.5 [&+*]:clear-both"><StepNo n={2} />Tax registration</FieldLegend>
         {india ? (
           <FieldGroup className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={inv("pan")}>
@@ -348,10 +346,8 @@ export function OnboardForm({
         )}
       </FieldSet>
 
-      <Separator />
-
-      <FieldSet>
-        <FieldLegend>Bank account for payments</FieldLegend>
+      <FieldSet className="border-b p-6 md:p-7 [&>legend+*]:clear-both">
+        <FieldLegend className="float-left mb-2 flex w-full items-center gap-2.5 [&+*]:clear-both"><StepNo n={3} />Bank account for payments</FieldLegend>
         <FieldDescription>Type the account number twice, like adding a payee in net banking. The second box doesn&apos;t accept paste.</FieldDescription>
         <FieldGroup className="grid gap-4 sm:grid-cols-2">
           <Field data-invalid={inv("account_holder")} className="sm:col-span-2">
@@ -424,10 +420,8 @@ export function OnboardForm({
         </FieldGroup>
       </FieldSet>
 
-      <Separator />
-
-      <FieldSet>
-        <FieldLegend>Contact</FieldLegend>
+      <FieldSet className="border-b p-6 md:p-7 [&>legend+*]:clear-both">
+        <FieldLegend className="float-left mb-2 flex w-full items-center gap-2.5 [&+*]:clear-both"><StepNo n={4} />Contact</FieldLegend>
         <FieldGroup className="grid gap-4 sm:grid-cols-3">
           <Field data-invalid={inv("contact_name")}>
             <FieldLabel htmlFor="contact_name">Name</FieldLabel>
@@ -447,10 +441,8 @@ export function OnboardForm({
         </FieldGroup>
       </FieldSet>
 
-      <Separator />
-
-      <FieldSet>
-        <FieldLegend>Documents</FieldLegend>
+      <FieldSet className="border-b p-6 md:p-7 [&>legend+*]:clear-both">
+        <FieldLegend className="float-left mb-2 flex w-full items-center gap-2.5 [&+*]:clear-both"><StepNo n={5} />Documents</FieldLegend>
         <FieldDescription>
           PDF, JPG or PNG. A clear phone photo is fine: large photos are resized in your browser before upload. PDFs must be under 4 MB each.
         </FieldDescription>
@@ -469,20 +461,23 @@ export function OnboardForm({
         </FieldGroup>
       </FieldSet>
 
-      <Field>
+      <Field className="p-6 md:p-7">
         <FieldLabel htmlFor="note_to_procurement">Anything we should know? (optional)</FieldLabel>
         <Textarea id="note_to_procurement" name="note_to_procurement" rows={3} maxLength={2000} />
       </Field>
 
 
       {formError && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="mx-6 mb-6 w-auto md:mx-7">
           <AlertTitle>Not submitted</AlertTitle>
           <AlertDescription>{formError}</AlertDescription>
         </Alert>
       )}
 
-      <div className="flex justify-end border-t pt-6">
+      <div className="flex items-center justify-between gap-4 border-t bg-muted/30 px-6 py-4 md:px-7">
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <LockIcon aria-hidden className="size-3.5" /> Account numbers are encrypted when you submit.
+        </p>
         <Button type="submit" size="lg" disabled={pending || anyBusy}>
           <SendIcon data-icon="inline-start" />
           {pending ? "Submitting…" : "Submit for review"}

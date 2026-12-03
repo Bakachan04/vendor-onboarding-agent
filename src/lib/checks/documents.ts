@@ -6,7 +6,7 @@ import { isIndia, type CheckContext, type CheckResult, type DocView } from "./ty
 
 const slotLabel = (slot: string) => (SLOTS as Record<string, { label: string }>)[slot]?.label ?? slot;
 /** "GST registration certificate" stays as is; "Cancelled cheque or bank letter" → "cancelled cheque or bank letter". */
-const inSentence = (label: string) => (/^[A-Z]{2,}/.test(label) ? label : label[0].toLowerCase() + label.slice(1));
+const inSentence = (label: string) => (/^[A-Z]{2}/.test(label) ? label : label[0].toLowerCase() + label.slice(1));
 
 export function requiredSlots(ctx: CheckContext): string[] {
   if (ctx.submissionType === "bank_change" || !isIndia(ctx)) return ["bank_proof"];

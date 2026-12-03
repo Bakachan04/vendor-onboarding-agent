@@ -54,7 +54,7 @@ export function InviteForm() {
               <Link
                 href={new URL(state.link).pathname}
                 target="_blank"
-                className="inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-[0.8rem] font-medium text-primary hover:underline"
+                className="inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-[0.8rem] font-medium text-link hover:underline"
               >
                 Open as the vendor
                 <ExternalLinkIcon className="size-3.5" />
@@ -64,12 +64,14 @@ export function InviteForm() {
         </Alert>
       )}
 
-      <form ref={formRef} action={action} className="rounded-xl border bg-card p-6">
-        <FieldGroup>
-          <FieldSet>
-            <FieldLegend>Who needs this vendor</FieldLegend>
-            <FieldDescription>An employee vouches for every new vendor. That&apos;s the first control against fake vendors.</FieldDescription>
-            <Field orientation="horizontal">
+      <form ref={formRef} action={action} className="divide-y rounded-lg border bg-card">
+          <FieldSet className="grid gap-x-10 gap-y-5 p-6 md:grid-cols-[15rem_minmax(0,1fr)]">
+            <div>
+              <FieldLegend>Who needs this vendor</FieldLegend>
+              <FieldDescription>An employee vouches for every new vendor. That&apos;s the first control against fake vendors.</FieldDescription>
+            </div>
+            <FieldGroup className="gap-5">
+            <Field orientation="horizontal" className="rounded-md border bg-background px-3 py-3">
               <Checkbox id="noSponsor" name="noSponsor" checked={noSponsor} onCheckedChange={(v) => setNoSponsor(v === true)} />
               <div className="flex flex-col gap-0.5">
                 <FieldLabel htmlFor="noSponsor">No individual sponsor (sourced by procurement)</FieldLabel>
@@ -97,13 +99,16 @@ export function InviteForm() {
                 <FieldError>{errors.sponsorReason}</FieldError>
               </Field>
             </FieldGroup>
+            </FieldGroup>
           </FieldSet>
 
-          <FieldSet>
-            <FieldLegend>Vendor and the contact you already have</FieldLegend>
-            <FieldDescription>
-              This contact becomes the contact on file, sourced before any submission arrives. Security call-backs use it, never details from the submission.
-            </FieldDescription>
+          <FieldSet className="grid gap-x-10 gap-y-5 p-6 md:grid-cols-[15rem_minmax(0,1fr)]">
+            <div>
+              <FieldLegend>Vendor and contact</FieldLegend>
+              <FieldDescription>
+                The contact you already have becomes the contact on file. Security call-backs use it, never details from the submission.
+              </FieldDescription>
+            </div>
             <FieldGroup className="grid gap-4 sm:grid-cols-2">
               <Field data-invalid={!!errors.vendorName || undefined}>
                 <FieldLabel htmlFor="vendorName">Vendor name</FieldLabel>
@@ -144,13 +149,13 @@ export function InviteForm() {
             </FieldGroup>
           </FieldSet>
 
-          <div className="flex justify-end">
+          <div className="flex items-center justify-between gap-4 bg-muted/30 px-6 py-3.5">
+            <p className="text-xs text-muted-foreground">The link is single use and expires in 14 days.</p>
             <Button type="submit" disabled={pending}>
               <MailIcon data-icon="inline-start" />
               {pending ? "Creating…" : "Create invite"}
             </Button>
           </div>
-        </FieldGroup>
       </form>
     </div>
   );

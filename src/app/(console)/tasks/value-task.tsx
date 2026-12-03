@@ -32,7 +32,7 @@ export function ValueTaskForm({ taskId, field, kind, typed, read }: { taskId: st
         <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1 text-foreground">
           {state.runId ? "Saved. The checks are re-running with your value." : `Saved. ${state.remaining} more task${state.remaining === 1 ? "" : "s"} on this submission before the checks re-run.`}
           {state.runId && (
-            <Link href={`/runs/${state.runId}`} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+            <Link href={`/runs/${state.runId}`} className="inline-flex items-center gap-1 font-medium text-link hover:underline">
               Watch the re-run <ArrowRightIcon className="size-3.5" />
             </Link>
           )}

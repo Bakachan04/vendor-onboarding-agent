@@ -97,7 +97,7 @@ export function ResubmitForm({ token, open, staff = false }: { token: string; op
         {staff && (
           <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">You&apos;re signed in to the procurement console.</span>{" "}
-            <a className="font-medium text-primary underline" href={`/runs/${done.runId}`}>
+            <a className="font-medium text-link underline" href={`/runs/${done.runId}`}>
               Watch attempt {done.attempt} live
             </a>
           </p>
@@ -106,9 +106,9 @@ export function ResubmitForm({ token, open, staff = false }: { token: string; op
     );
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-8">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col overflow-hidden rounded-lg border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.03)]">
       {open.fields.map((f) => (
-        <Field key={f.name} data-invalid={errors[f.name] ? true : undefined}>
+        <Field key={f.name} className="border-b p-6 md:p-7" data-invalid={errors[f.name] ? true : undefined}>
           <FieldLabel htmlFor={f.name}>{FIELD_LABEL[f.name] ?? f.name}</FieldLabel>
           <AskNote text={askFor(FIELD_CHECKS[f.name] ?? [])} />
           <Input
@@ -123,7 +123,7 @@ export function ResubmitForm({ token, open, staff = false }: { token: string; op
         </Field>
       ))}
       {open.slots.map((slot) => (
-        <div key={slot} className="flex flex-col gap-2">
+        <div key={slot} className="flex flex-col gap-2 border-b p-6 md:p-7">
           <AskNote text={askFor([`D1`, `D2.${slot}`, `D3.${slot}`, `D4.${slot}`])} />
           <FileSlot
             slot={slot as Slot}
@@ -138,13 +138,14 @@ export function ResubmitForm({ token, open, staff = false }: { token: string; op
         </div>
       ))}
       {formError && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="m-6 w-auto md:m-7">
           <AlertTitle>Not submitted</AlertTitle>
           <AlertDescription>{formError}</AlertDescription>
         </Alert>
       )}
-      <div className="flex justify-end border-t pt-6">
-        <Button type="submit" size="lg" disabled={pending || Object.values(busy).some(Boolean)}>
+      <div className="flex items-center justify-between gap-4 bg-muted/30 px-6 py-4 md:px-7">
+        <p className="text-xs text-muted-foreground">Everything you sent before is kept.</p>
+        <Button type="submit" disabled={pending || Object.values(busy).some(Boolean)}>
           <SendIcon data-icon="inline-start" />
           {pending ? "Sending…" : "Send"}
         </Button>

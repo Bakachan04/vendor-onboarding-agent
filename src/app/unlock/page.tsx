@@ -1,4 +1,3 @@
-import { KeyRoundIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -12,14 +11,16 @@ export default async function UnlockPage(props: PageProps<"/unlock">) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <main className="grid flex-1 place-items-center px-6">
-        <form method="post" action="/api/unlock" className="flex w-full max-w-sm flex-col gap-5 rounded-xl border bg-card p-6 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="grid size-9 place-items-center rounded-lg bg-accent text-primary">
-              <KeyRoundIcon aria-hidden className="size-4" />
+        <form method="post" action="/api/unlock" className="flex w-full max-w-sm flex-col gap-5">
+          <div className="mb-2 flex flex-col items-center gap-4 text-center">
+            <span className="grid size-9 place-items-center rounded-md bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]">
+              <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="m3.5 8.5 3 3 6-7" />
+              </svg>
             </span>
             <div>
-              <h1 className="font-semibold">Vendor Onboarding</h1>
-              <p className="text-sm text-muted-foreground">Enter your access passcode.</p>
+              <h1 className="text-lg font-semibold">Sign in to Vendor Onboarding</h1>
+              <p className="mt-1 text-sm text-muted-foreground">Procurement console. Enter your team&apos;s passcode.</p>
             </div>
           </div>
           <input type="hidden" name="next" value={next} />

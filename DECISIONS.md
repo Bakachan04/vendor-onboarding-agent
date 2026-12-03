@@ -464,3 +464,17 @@ The console and the vendor portal no longer mention the build plan, "demo" or st
 **Why the domain check.** Sample and seeded vendors use realistic domains (brightprint.in, acmepack.in) that may belong to real companies. A tester who retypes one by hand creates a non-sample submission; without the check the app would email a stranger.
 
 **Risk accepted.** Mail now goes from the configured Gmail account to addresses we don't control. Invites and bank changes sit behind the passcode, so only people given it can trigger mail, and Gmail's daily limit (~500) caps the damage.
+
+## 20. Console and portal design
+
+**Before:** a dark top bar, a card around every block, a colour wash on every status, all checks listed in full. It read as a template.
+
+**Now:** modelled on tools finance teams already use (Stripe's dashboard, Linear, Mercury).
+- **Console:** left sidebar with grouped navigation and the open-task count; hairline dividers instead of nested cards; one KPI strip; dense tables with the reference in mono under the vendor name.
+- **Type and colour:** IBM Plex Sans and Plex Mono (numbers, GSTINs and references line up); warm paper background, near-black primary buttons, one ink-blue link colour. Status colours are kept for status only.
+- **Run page:** flags and failures are listed; passed and not-applicable checks fold into "N passed · Show". A reviewer reads what needs them first, and the full evidence is one click away, so nothing is hidden.
+- **Samples** moved off the dashboard to their own page, so the dashboard shows only real work.
+- **Vendor portal:** numbered sections in one panel, a side column with what to have ready and what happens next (the Stripe Connect onboarding pattern).
+
+**Implementation note.** Class merging now uses `tailwind-merge`: the old `cn` package concatenated classes, so a variant's `border-transparent` silently beat a caller's border.
+

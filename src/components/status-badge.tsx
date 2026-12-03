@@ -13,12 +13,12 @@ import { cn } from "@/lib/utils";
 // Status vocabulary (SPEC.md §9): green approved, amber pending-vendor, purple security review,
 // red rejected. Never colour alone: every status has an icon and its label.
 const MAP: { match: RegExp; icon: LucideIcon; cls: string }[] = [
-  { match: /^Approved/, icon: CircleCheckIcon, cls: "bg-st-approved-bg text-st-approved" },
-  { match: /awaiting vendor/, icon: ClockIcon, cls: "bg-st-vendor-bg text-st-vendor" },
-  { match: /security review/, icon: ShieldAlertIcon, cls: "bg-st-security-bg text-st-security ring-1 ring-inset ring-st-security/30" },
-  { match: /^Rejected/, icon: XCircleIcon, cls: "bg-st-rejected-bg text-st-rejected" },
-  { match: /internal review/, icon: UserRoundSearchIcon, cls: "bg-st-internal-bg text-st-internal" },
-  { match: /^Running|^Received/, icon: LoaderIcon, cls: "bg-st-neutral-bg text-st-neutral" },
+  { match: /^Approved/, icon: CircleCheckIcon, cls: "bg-st-approved-bg text-st-approved ring-st-approved/20" },
+  { match: /awaiting vendor/, icon: ClockIcon, cls: "bg-st-vendor-bg text-st-vendor ring-st-vendor/25" },
+  { match: /security review/, icon: ShieldAlertIcon, cls: "bg-st-security-bg text-st-security ring-st-security/30" },
+  { match: /^Rejected/, icon: XCircleIcon, cls: "bg-st-rejected-bg text-st-rejected ring-st-rejected/25" },
+  { match: /internal review/, icon: UserRoundSearchIcon, cls: "bg-st-internal-bg text-st-internal ring-st-internal/20" },
+  { match: /^Running|^Received/, icon: LoaderIcon, cls: "bg-st-neutral-bg text-st-neutral ring-st-neutral/20" },
 ];
 
 export function StatusBadge({ status, className }: { status: string; className?: string }) {
@@ -27,12 +27,12 @@ export function StatusBadge({ status, className }: { status: string; className?:
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap",
-        m?.cls ?? "bg-st-neutral-bg text-st-neutral",
+        "inline-flex h-[22px] items-center gap-1 rounded-[5px] px-1.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset",
+        m?.cls ?? "bg-st-neutral-bg text-st-neutral ring-st-neutral/20",
         className,
       )}
     >
-      <Icon aria-hidden className="size-3.5" />
+      <Icon aria-hidden className="size-3" strokeWidth={2.25} />
       {status}
     </span>
   );

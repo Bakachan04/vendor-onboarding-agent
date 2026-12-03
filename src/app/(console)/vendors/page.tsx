@@ -17,13 +17,13 @@ export default async function VendorsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Vendor master</h1>
+        <h1 className="text-[22px] leading-tight font-semibold">Vendor master</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Who the company already pays. Duplicate, shared-account, lookalike-domain and bank-change checks compare against this list. An approved new vendor
           lands here not bank-verified, with payments blocked until a call-back.
         </p>
       </div>
-      <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="overflow-hidden rounded-lg border bg-card">
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/50 hover:bg-muted/50">
@@ -50,7 +50,7 @@ export default async function VendorsPage() {
                         {v.submissionId && (
                           <>
                             {" · "}
-                            <Link href={`/submissions/${v.submissionId}`} className="text-primary hover:underline">
+                            <Link href={`/submissions/${v.submissionId}`} className="text-link hover:underline">
                               approved here
                             </Link>
                           </>

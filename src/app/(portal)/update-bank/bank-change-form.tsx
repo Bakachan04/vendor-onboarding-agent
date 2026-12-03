@@ -4,9 +4,9 @@ import { useState } from "react";
 import { CircleCheckIcon, EyeIcon, EyeOffIcon, SendIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { StepNo } from "@/components/step-no";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { shrinkImage, type Resized } from "@/lib/shrink-image";
 import { FileSlot } from "../onboard/[token]/onboard-form";
@@ -87,7 +87,7 @@ export function BankChangeForm() {
         {staff && (
           <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">You&apos;re signed in to the procurement console.</span>{" "}
-            <a className="font-medium text-primary underline" href={`/runs/${done.runId}`}>
+            <a className="font-medium text-link underline" href={`/runs/${done.runId}`}>
               Watch this request live
             </a>
           </p>
@@ -98,9 +98,9 @@ export function BankChangeForm() {
   const err = (k: string) => errors[k];
   const inv = (k: string) => (errors[k] ? true : undefined);
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-10">
-      <FieldSet>
-        <FieldLegend>Which supplier</FieldLegend>
+    <form onSubmit={onSubmit} noValidate className="flex flex-col overflow-hidden rounded-lg border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.03)]">
+      <FieldSet className="border-b p-6 md:p-7 [&>legend+*]:clear-both">
+        <FieldLegend className="float-left mb-2 flex w-full items-center gap-2.5 [&+*]:clear-both"><StepNo n={1} />Which supplier</FieldLegend>
         <FieldGroup>
           <Field data-invalid={inv("vendor_gstin")}>
             <FieldLabel htmlFor="vendor_gstin">Your GSTIN</FieldLabel>
@@ -111,10 +111,8 @@ export function BankChangeForm() {
         </FieldGroup>
       </FieldSet>
 
-      <Separator />
-
-      <FieldSet>
-        <FieldLegend>New bank account</FieldLegend>
+      <FieldSet className="border-b p-6 md:p-7 [&>legend+*]:clear-both">
+        <FieldLegend className="float-left mb-2 flex w-full items-center gap-2.5 [&+*]:clear-both"><StepNo n={2} />New bank account</FieldLegend>
         <FieldDescription>Type the account number twice. The second box doesn&apos;t accept paste.</FieldDescription>
         <FieldGroup className="grid gap-4 sm:grid-cols-2">
           <Field data-invalid={inv("account_holder")} className="sm:col-span-2">
@@ -177,10 +175,8 @@ export function BankChangeForm() {
         />
       </FieldSet>
 
-      <Separator />
-
-      <FieldSet>
-        <FieldLegend>Who is asking</FieldLegend>
+      <FieldSet className="border-b p-6 md:p-7 [&>legend+*]:clear-both">
+        <FieldLegend className="float-left mb-2 flex w-full items-center gap-2.5 [&+*]:clear-both"><StepNo n={3} />Who is asking</FieldLegend>
         <FieldGroup className="grid gap-4 sm:grid-cols-3">
           <Field data-invalid={inv("contact_name")}>
             <FieldLabel htmlFor="contact_name">Your name</FieldLabel>
@@ -205,13 +201,13 @@ export function BankChangeForm() {
 
 
       {formError && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="mx-6 mb-6 w-auto md:mx-7">
           <AlertTitle>Not submitted</AlertTitle>
           <AlertDescription>{formError}</AlertDescription>
         </Alert>
       )}
 
-      <div className="flex justify-end border-t pt-6">
+      <div className="flex justify-end border-t bg-muted/30 px-6 py-4 md:px-7">
         <Button type="submit" size="lg" disabled={pending || busy}>
           <SendIcon data-icon="inline-start" />
           {pending ? "Submitting…" : "Submit request"}

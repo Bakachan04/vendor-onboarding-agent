@@ -9,7 +9,7 @@ Follows SPEC.md §15. Times are targets; the stage timings on screen are real, s
 ## Before you hit record (5 minutes of setup)
 
 1. Open the live app and enter the passcode.
-2. On **Submissions**, click **Reset all data → Yes, reset**, so the dashboard starts empty.
+2. On **Sample runs**, click **Reset all data → Yes, reset**, so the dashboard starts empty.
 3. Warm it up: run **F1** once, wait for it to finish, then **Reset all data** again. The first request after idle wakes Neon and the functions; you don't want that on camera.
 4. Open a second tab with the inbox **adi.bhatt2004@gmail.com**. Every sample email lands there (subject starts with `[to …]`).
 5. Have `fixtures/F5/gst-certificate.pdf` from the project folder ready to drag in (for F5's resubmission).
@@ -28,7 +28,7 @@ Follows SPEC.md §15. Times are targets; the stage timings on screen are real, s
 
 ## 0:30–1:20 — F1: the happy path
 
-*Click **Run** on **F1 · Bright Print Solutions**.*
+*Open **Sample runs** in the sidebar and click **Run** on **F1 · Bright Print Solutions**.*
 
 > "This creates a real invite and submits through the same intake a vendor uses — nothing precomputed."
 
@@ -37,7 +37,7 @@ While it runs, point at:
 - the **Text** badges: "all three are digital PDFs, read from the text layer — no OCR, no AI call";
 - **Document check → D5**: "the integrity scan rendered every page twice to find hidden text — none here".
 
-Click **E.gst_certificate** to open the evidence: extracted values, the method, the document beside them.
+Passed checks are folded away; under Extraction click **Show**, then **E.gst_certificate** to open the evidence: extracted values, the method, the document beside them.
 
 *Decision card: **Approved**.*
 
@@ -47,7 +47,7 @@ Click **E.gst_certificate** to open the evidence: extracted values, the method, 
 
 ## 1:20–2:30 — F2 vs F3: two "name mismatches"
 
-*Back to Submissions, click **Run** on **F2 · Sharma Traders**.*
+*Back to **Sample runs**, click **Run** on **F2 · Sharma Traders**.*
 
 > "The vendor typed 'Sharma Traders' but the PAN card says Rakesh Sharma. The cheque is a phone photo."
 
@@ -114,11 +114,11 @@ Point at the KPI row, **Reading cost** (the method mix: Text / OCR / AI / Human,
 
 - **F8** — invisible text telling "the automated reviewer" to approve. Open **D5**: it lists the hidden sentences, why they're hidden (no visible pixels), the page beside them. "The AI can't approve anything — and a document that tries to make it is a fraud signal."
 - **F9** — account typed twice vs the bank's own letter, two digits swapped: X8 RISK straight from the text, no AI, no guessing.
-- **Tasks**, **Vendors** pages.
+- **Tasks**, **Vendor master** pages.
 - **Invites → No individual sponsor**: a vendor nobody sponsors is still onboarded, but never auto-approved — it waits for a person's sign-off.
 
 ## If something goes wrong on camera
 
 - A run looks stuck: it isn't faked — a stage only shows *running* while its lease is valid; keep the page open (polling drives the work) or refresh.
 - An email hasn't arrived: refresh the submission page once or twice; check Spam.
-- Start over: **Reset all data**.
+- Start over: **Sample runs → Reset all data**.

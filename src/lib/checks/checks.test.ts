@@ -164,6 +164,8 @@ describe("documents and typed values", () => {
     const r = D2(d);
     expect(r.class).toBe("FIXABLE");
     expect(r.ask).toMatch(/PAN card/);
+    expect(r.ask).toContain("your GST registration certificate"); // acronyms keep their capitals mid-sentence
+    expect(D2({ ...pan(), slot: "bank_proof" }).ask).toContain("your cancelled cheque or bank letter");
   });
   it("D3: OCR found nothing and the image is fine → a person enters it (UNREADABLE), not the vendor", () => {
     const d = doc("bank_proof", "cheque", { account_number: { value: null, found: false, confidence: 0, method: "ocr", note: "x" }, ifsc: f("HDFC0000184", "ocr") }, "ocr");

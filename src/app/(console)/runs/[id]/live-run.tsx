@@ -13,6 +13,7 @@ import {
   FlaskConicalIcon,
   ImageIcon,
   InfoIcon,
+  ListChecksIcon,
   LoaderCircleIcon,
   MailIcon,
   MinusCircleIcon,
@@ -22,6 +23,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
+import { buttonVariants } from "@/components/ui/button";
 import type { RunView } from "@/lib/intake";
 import { cn } from "@/lib/utils";
 
@@ -85,8 +87,8 @@ function MethodBadge({ method }: { method: string }) {
     <span
       title={m.title}
       className={cn(
-        "inline-flex h-5 items-center rounded px-1.5 font-mono text-[10.5px] font-medium tracking-wide",
-        method === "text_layer" ? "bg-st-approved-bg text-st-approved" : method === "ocr" ? "bg-st-internal-bg text-st-internal" : "bg-muted text-foreground",
+        "inline-flex h-[18px] items-center rounded-[4px] border px-1.5 font-mono text-[10.5px] font-medium",
+        method === "text_layer" ? "border-border bg-card text-foreground/75" : method === "ocr" ? "border-st-internal/25 bg-st-internal-bg text-st-internal" : method === "ai_fallback" ? "border-st-security/25 bg-st-security-bg text-st-security" : "border-border bg-muted text-foreground",
       )}
     >
       {m.label}
@@ -117,17 +119,17 @@ const PRIORITY: StageState[] = ["failed", "stalled", "running", "retrying", "que
 const rollUp = (states: StageState[]): StageState =>
   states.length === 0 ? "waiting" : states.every((s) => FINISHED.includes(s)) ? PRIORITY.find((p) => states.includes(p))! : PRIORITY.slice(0, 5).find((p) => states.includes(p)) ?? "queued";
 
-const STATE_UI: Record<StageState, { label: string; icon: LucideIcon; dot: string; text: string; spin?: boolean }> = {
-  waiting: { label: "Waiting", icon: CircleIcon, dot: "border-border bg-card text-muted-foreground/50", text: "text-muted-foreground" },
-  queued: { label: "Queued", icon: CircleDashedIcon, dot: "border-border bg-card text-muted-foreground", text: "text-muted-foreground" },
-  running: { label: "Running", icon: LoaderCircleIcon, dot: "border-primary bg-card text-primary", text: "text-primary", spin: true },
-  stalled: { label: "Stalled", icon: RotateCwIcon, dot: "border-st-vendor bg-st-vendor-bg text-st-vendor", text: "text-st-vendor" },
-  retrying: { label: "Retrying", icon: RotateCwIcon, dot: "border-st-vendor bg-st-vendor-bg text-st-vendor", text: "text-st-vendor" },
-  passed: { label: "Passed", icon: CircleCheckIcon, dot: "border-st-approved bg-st-approved text-white", text: "text-st-approved" },
-  flagged: { label: "Flagged", icon: TriangleAlertIcon, dot: "border-st-vendor bg-st-vendor text-white", text: "text-st-vendor" },
-  failed: { label: "Failed", icon: XCircleIcon, dot: "border-st-rejected bg-st-rejected text-white", text: "text-st-rejected" },
-  stubbed: { label: "Ran — checks not built yet", icon: CircleDashedIcon, dot: "border-dashed border-muted-foreground/60 bg-card text-muted-foreground", text: "text-muted-foreground" },
-  done: { label: "Done", icon: CircleCheckIcon, dot: "border-st-neutral bg-st-neutral text-white", text: "text-st-neutral" },
+const STATE_UI: Record<StageState, { label: string; icon: LucideIcon; dot: string; text: string; bar: string; spin?: boolean }> = {
+  waiting: { label: "Waiting", icon: CircleIcon, dot: "text-muted-foreground/40", text: "text-muted-foreground", bar: "bg-border" },
+  queued: { label: "Queued", icon: CircleDashedIcon, dot: "text-muted-foreground", text: "text-muted-foreground", bar: "bg-foreground/15" },
+  running: { label: "Running", icon: LoaderCircleIcon, dot: "text-link", text: "text-link", spin: true, bar: "bg-link animate-pulse" },
+  stalled: { label: "Stalled", icon: RotateCwIcon, dot: "text-st-vendor", text: "text-st-vendor", bar: "bg-st-vendor" },
+  retrying: { label: "Retrying", icon: RotateCwIcon, dot: "text-st-vendor", text: "text-st-vendor", bar: "bg-st-vendor" },
+  passed: { label: "Passed", icon: CircleCheckIcon, dot: "text-st-approved", text: "text-st-approved", bar: "bg-st-approved" },
+  flagged: { label: "Flagged", icon: TriangleAlertIcon, dot: "text-st-vendor", text: "text-st-vendor", bar: "bg-st-vendor" },
+  failed: { label: "Failed", icon: XCircleIcon, dot: "text-st-rejected", text: "text-st-rejected", bar: "bg-st-rejected" },
+  stubbed: { label: "Ran", icon: CircleDashedIcon, dot: "text-muted-foreground", text: "text-muted-foreground", bar: "bg-foreground/25" },
+  done: { label: "Done", icon: CircleCheckIcon, dot: "text-foreground/70", text: "text-muted-foreground", bar: "bg-foreground/60" },
 };
 const FINISHED: StageState[] = ["passed", "flagged", "stubbed", "done"];
 
@@ -204,14 +206,14 @@ function CheckRow({ c, docId }: { c: Check; docId?: string | null }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted/60"
+        className={cn("flex w-full items-start gap-2.5 rounded-md px-2 py-[5px] text-left text-[13px] hover:bg-muted/70", open && "bg-muted/50")}
       >
-        <Icon aria-label={ui.label} className={cn("mt-0.5 size-4 shrink-0", ui.cls)} />
+        <Icon aria-label={ui.label} className={cn("mt-[3px] size-3.5 shrink-0", ui.cls)} strokeWidth={2.25} />
         <span className="min-w-0 flex-1">
           <span className={cn("block truncate", (c.status === "stub" || c.status === "skipped") && "text-muted-foreground")}>{c.title}</span>
         </span>
         {c.class && (c.status === "fail" || c.status === "warn") && (
-          <span className={cn("shrink-0 rounded px-1.5 text-[10.5px] font-semibold leading-5 tracking-wide", CLASS_UI[c.class])}>{c.class}</span>
+          <span className={cn("shrink-0 rounded-[4px] px-1.5 text-[10px] font-semibold leading-[18px] tracking-wide", CLASS_UI[c.class])}>{c.class}</span>
         )}
         {c.checkId.startsWith("E.") && c.evidence?.cached ? (
           <span title="This exact file (same SHA-256) was read before; nothing was re-read" className="shrink-0 rounded border px-1.5 font-mono text-[10.5px] leading-5 text-muted-foreground">
@@ -219,11 +221,11 @@ function CheckRow({ c, docId }: { c: Check; docId?: string | null }) {
           </span>
         ) : null}
         {typeof c.evidence?.method === "string" && c.checkId.startsWith("E.") && <MethodBadge method={c.evidence.method} />}
-        <span className="shrink-0 font-mono text-[11px] leading-5 text-muted-foreground/70">{c.checkId}</span>
+        <span className="shrink-0 font-mono text-[11px] leading-5 text-muted-foreground/60">{c.checkId}</span>
         <ChevronRightIcon aria-hidden className={cn("mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
       </button>
       {open && (
-        <div className="grid gap-3 pb-2 pl-9 pr-2 text-xs text-muted-foreground sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="mx-2 mb-2 grid gap-3 rounded-b-md border-l-2 border-border py-2 pr-2 pl-5 text-xs text-muted-foreground sm:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0">
           <p className="leading-relaxed">{c.explanation}</p>
           {c.ask && (
@@ -241,6 +243,44 @@ function CheckRow({ c, docId }: { c: Check; docId?: string | null }) {
         </div>
       )}
     </li>
+  );
+}
+
+/** Problems first; checks that passed or didn't apply fold into one line until asked for. */
+function ChecksList({ checks, docFor, className }: { checks: Check[]; docFor: (checkId: string) => string | null; className?: string }) {
+  const [all, setAll] = useState(false);
+  if (!checks.length) return null;
+  const notable = checks.filter((c) => c.status === "fail" || c.status === "warn" || c.status === "info");
+  const passed = checks.filter((c) => c.status === "pass").length;
+  const skipped = checks.length - notable.length - passed;
+  const shown = all ? checks : notable;
+  const quiet = passed + skipped;
+  return (
+    <div className={cn("flex flex-col", className)}>
+      {shown.length > 0 && (
+        <ul className="flex flex-col">
+          {shown.map((c) => (
+            <CheckRow key={c.checkId} c={c} docId={docFor(c.checkId)} />
+          ))}
+        </ul>
+      )}
+      {quiet > 0 && (
+        <button
+          type="button"
+          onClick={() => setAll((a) => !a)}
+          aria-expanded={all}
+          className="flex w-fit items-center gap-2 rounded-md px-2 py-[5px] text-[13px] text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+        >
+          <CircleCheckIcon aria-hidden className="size-3.5 text-st-approved" strokeWidth={2.25} />
+          <span>
+            {passed > 0 && `${passed} passed`}
+            {passed > 0 && skipped > 0 && " · "}
+            {skipped > 0 && `${skipped} not applicable`}
+          </span>
+          <span className="text-link">{all ? "Hide" : "Show"}</span>
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -265,37 +305,36 @@ function unitsFor(stageId: string, perDocument: boolean, evs: Ev[], jobs: Job[])
 function DecisionCard({ decision, finished }: { decision: Decision | null; finished: boolean }) {
   if (!decision)
     return (
-      <section aria-live="polite" className="rounded-xl border bg-card p-5">
-        <h2 className="text-xs font-medium text-muted-foreground">Decision</h2>
+      <section aria-live="polite" className="rounded-lg border bg-card p-5">
+        <h2 className="eyebrow">Decision</h2>
         <p className="mt-2 text-sm text-muted-foreground">{finished ? "No decision recorded." : "The decision appears here when the Decision stage runs."}</p>
       </section>
     );
   return (
-    <section aria-live="polite" className={cn("flex flex-col gap-4 rounded-xl border bg-card p-5", decision.skeleton && "border-dashed")}>
-      <div className="flex flex-col gap-2">
-        <h2 className="text-xs font-medium text-muted-foreground">Decision</h2>
+    <section aria-live="polite" className={cn("flex flex-col divide-y rounded-lg border bg-card [&>*]:px-5 [&>*]:py-4", decision.skeleton && "border-dashed")}>
+      <div className="flex flex-col gap-2.5">
+        <h2 className="eyebrow">Decision</h2>
         <div>
-          <StatusBadge status={decision.status} className="h-7 px-3 text-sm" />
+          <StatusBadge status={decision.status} className="h-7 px-2.5 text-[13px]" />
         </div>
         {decision.badges && decision.badges.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {decision.badges.map((b) => (
-              <span key={b} className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">
-                {b.startsWith("Auto-approval") && <FlaskConicalIcon aria-hidden className="size-3" />}
+              <span key={b} className="inline-flex items-center rounded-[4px] bg-muted px-1.5 text-[11px] leading-5 text-muted-foreground">
                 {b}
               </span>
             ))}
           </div>
         )}
-        <p className="text-sm leading-relaxed text-muted-foreground">{decision.summary}</p>
+        <p className="text-[13px] leading-relaxed text-foreground/80">{decision.summary}</p>
       </div>
 
       {decision.corrections && decision.corrections.length > 0 && (
         <div>
-          <h3 className="mb-1.5 text-xs font-medium">Record corrected from the documents</h3>
+          <h3 className="eyebrow mb-2">Record corrected from the documents</h3>
           <ul className="flex flex-col gap-1.5">
             {decision.corrections.map((c) => (
-              <li key={c.field} className="rounded-md bg-muted/60 px-3 py-2 text-xs">
+              <li key={c.field} className="rounded-md border bg-background px-3 py-2 text-xs">
                 <span className="text-muted-foreground">{c.field.replaceAll("_", " ")}</span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
                   <span className="text-muted-foreground line-through decoration-muted-foreground/50">{c.from}</span>
@@ -311,7 +350,7 @@ function DecisionCard({ decision, finished }: { decision: Decision | null; finis
 
       {decision.reasons && decision.reasons.length > 0 && (
         <div>
-          <h3 className="mb-1.5 text-xs font-medium">Why</h3>
+          <h3 className="eyebrow mb-2">Why</h3>
           <ul className="flex flex-col gap-1 text-xs">
             {decision.reasons.map((r) => (
               <li key={r.checkId} className="flex gap-2">
@@ -327,7 +366,7 @@ function DecisionCard({ decision, finished }: { decision: Decision | null; finis
 
       {decision.asks && decision.asks.length > 0 && (
         <div>
-          <h3 className="mb-1.5 text-xs font-medium">What the vendor will be asked</h3>
+          <h3 className="eyebrow mb-2">What the vendor will be asked</h3>
           <ul className="flex list-disc flex-col gap-1 pl-4 text-xs text-muted-foreground">
             {decision.asks.map((a) => (
               <li key={a.checkId}>{a.text}</li>
@@ -338,7 +377,7 @@ function DecisionCard({ decision, finished }: { decision: Decision | null; finis
 
       {decision.notes && decision.notes.length > 0 && (
         <div>
-          <h3 className="mb-1.5 text-xs font-medium">Notes for the reviewer</h3>
+          <h3 className="eyebrow mb-2">Notes for the reviewer</h3>
           <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
             {decision.notes.map((n) => (
               <li key={n.checkId}>
@@ -351,11 +390,11 @@ function DecisionCard({ decision, finished }: { decision: Decision | null; finis
 
       {decision.tasks && decision.tasks.length > 0 && (
         <div>
-          <h3 className="mb-1.5 text-xs font-medium">Tasks created</h3>
+          <h3 className="eyebrow mb-2">Tasks created</h3>
           <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
             {decision.tasks.map((t, i) => (
-              <li key={i} className="flex gap-2">
-                <span className="shrink-0 font-mono">{t.kind}</span>
+              <li key={i} className="flex items-start gap-2 text-foreground/80">
+                <ListChecksIcon aria-hidden className="mt-px size-3.5 shrink-0 text-muted-foreground" />
                 <span>{t.title}</span>
               </li>
             ))}
@@ -363,19 +402,17 @@ function DecisionCard({ decision, finished }: { decision: Decision | null; finis
         </div>
       )}
 
-      <div className="rounded-md bg-muted/60 p-3 text-sm">
-        <span className="font-medium">Next: </span>
-        {decision.nextAction}
+      <div className="bg-muted/40 text-[13px]">
+        <h3 className="eyebrow mb-1.5">Next step</h3>
+        <p className="leading-relaxed">{decision.nextAction}</p>
       </div>
 
       {decision.notChecked && decision.notChecked.length > 0 && (
-        <p className="rounded-md border border-dashed px-3 py-2 text-[11px] text-muted-foreground">
-          Not checked: {decision.notChecked.map((n) => n.title).join(", ")}.
-        </p>
+        <p className="text-[11px] text-muted-foreground">Not checked: {decision.notChecked.map((n) => n.title).join(", ")}.</p>
       )}
 
       {(decision.provenance || decision.riskScore !== undefined) && (
-        <p className="tabular flex flex-wrap justify-between gap-2 border-t pt-3 text-[11px] text-muted-foreground">
+        <p className="tabular flex flex-wrap justify-between gap-2 !py-3 text-[11px] text-muted-foreground">
           <span>{decision.provenance}</span>
           {decision.riskScore !== undefined && <span title="Display only: the policy above decides, never this score">Risk score {decision.riskScore} / 100 · display only</span>}
         </p>
@@ -390,31 +427,29 @@ const CHANNEL: Record<string, string> = { vendor: "Requester", contact_on_file: 
 function Messages({ messages }: { messages: Message[] }) {
   if (!messages.length) return null;
   return (
-    <section className="rounded-xl border bg-card p-5">
-      <h2 className="mb-1 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-        <MailIcon aria-hidden className="size-3.5" /> Messages · {messages.length}
+    <section className="rounded-lg border bg-card">
+      <h2 className="flex items-center justify-between px-5 pt-4 pb-3">
+        <span className="eyebrow inline-flex items-center gap-1.5">
+          <MailIcon aria-hidden className="size-3.5" /> Messages
+        </span>
+        <span className="tabular text-xs text-muted-foreground">{messages.length}</span>
       </h2>
-      <p className="mb-3 text-[11px] text-muted-foreground">Written to the outbox with the decision and sent at-least-once. Expand one to read it.</p>
-      <ul className="flex flex-col gap-2">
+      <ul className="divide-y border-t">
         {messages.map((m) => (
           <li key={m.id}>
-            <details className="group rounded-md border bg-background/60 px-3 py-2 text-xs">
-              <summary className="flex cursor-pointer list-none flex-col gap-0.5">
-                <span className="flex items-center gap-2">
-                  <span
-                    className={cn(
-                      "rounded px-1.5 text-[10.5px] font-semibold leading-5",
-                      m.channel === "internal" ? "bg-st-security-bg text-st-security" : m.channel === "contact_on_file" ? "bg-st-internal-bg text-st-internal" : "bg-muted text-foreground",
-                    )}
-                  >
-                    {CHANNEL[m.channel] ?? m.channel}
+            <details className="group text-xs">
+              <summary className="flex cursor-pointer list-none flex-col gap-1 px-5 py-3 hover:bg-muted/50">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <span className="font-medium text-foreground/70">{CHANNEL[m.channel] ?? m.channel}</span>
+                  <span className="truncate">{m.to}</span>
+                  <span className={cn("ml-auto inline-flex shrink-0 items-center gap-1", m.status === "sent" ? "text-st-approved" : "text-muted-foreground")}>
+                    <span aria-hidden className={cn("size-1.5 rounded-full", m.status === "sent" ? "bg-st-approved" : "bg-muted-foreground/50")} />
+                    {m.status === "sent" ? "Sent" : "Queued"}
                   </span>
-                  <span className="truncate text-muted-foreground">{m.to}</span>
-                  <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{m.status === "sent" ? "Sent" : "Queued"}</span>
                 </span>
-                <span className="font-medium text-foreground">{m.subject}</span>
+                <span className="text-[13px] font-medium text-foreground">{m.subject}</span>
               </summary>
-              <pre className="mt-2 whitespace-pre-wrap border-t pt-2 font-sans text-xs leading-relaxed text-muted-foreground">{m.body}</pre>
+              <pre className="mx-5 mb-3 rounded-md border bg-background px-3 py-2.5 font-sans text-xs leading-relaxed whitespace-pre-wrap text-foreground/80">{m.body}</pre>
             </details>
           </li>
         ))}
@@ -488,35 +523,61 @@ export function LiveRun({ initial, stages }: { initial: RunView; stages: { id: s
   const started = new Date(view.run.startedAt).getTime();
   const total = (view.run.finishedAt ? new Date(view.run.finishedAt).getTime() : now) - started;
 
+  const stageStates = stages.map((s) => {
+    const units = unitsFor(s.id, s.perDocument, byStage.get(s.id) ?? [], view.jobs);
+    const st = units.map((u) => unitState(u.job, [...u.current].reverse().find((e) => e.kind === "stage_end")));
+    return { id: s.id, label: s.label, state: s.perDocument ? rollUp(units.filter((u) => u.job).map((_, i) => st[i].state)) : (st[0]?.state ?? "waiting") };
+  });
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <Link href="/" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+    <div className="flex flex-col gap-7">
+      <div className="flex flex-col gap-4">
+        <Link href="/" className="inline-flex w-fit items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
           <ArrowLeftIcon aria-hidden className="size-3.5" /> Submissions
         </Link>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{view.submission.vendor}</h1>
-          <StatusBadge status={view.submission.status} />
-          <Link href={`/submissions/${view.submission.id}`} className="text-sm text-primary hover:underline">
-            Submission, emails &amp; audit trail
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 className="text-[22px] leading-tight font-semibold">{view.submission.vendor}</h1>
+              <StatusBadge status={view.submission.status} />
+              {view.submission.isFixture && (
+                <span className="inline-flex items-center gap-1 rounded-[4px] bg-muted px-1.5 text-[11px] leading-5 text-muted-foreground" title="Every file hash and typed value matches a committed fixture (fixtures/manifest.json)">
+                  <FlaskConicalIcon aria-hidden className="size-3" /> Sample
+                </span>
+              )}
+            </div>
+            <p className="tabular mt-1.5 text-[13px] text-muted-foreground">
+              {view.submission.type === "new" ? "New vendor" : "Bank-detail change"} · Attempt {view.run.attempt} · Rules v{view.run.ruleSetVersion} · Code{" "}
+              <span className="font-mono text-xs">{/^[0-9a-f]{40}$/.test(view.run.codeSha) ? view.run.codeSha.slice(0, 7) : view.run.codeSha}</span>
+            </p>
+          </div>
+          <Link href={`/submissions/${view.submission.id}`} className={buttonVariants({ variant: "outline" })}>
+            Submission details
+            <ArrowRightIcon data-icon="inline-end" />
           </Link>
-          {view.submission.isFixture && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 text-[11px] text-muted-foreground" title="Every file hash and typed value matches a committed fixture (fixtures/manifest.json)">
-              <FlaskConicalIcon aria-hidden className="size-3" /> Sample data
-            </span>
-          )}
         </div>
-        <p className="tabular text-sm text-muted-foreground">
-          {view.submission.type === "new" ? "New vendor" : "Bank change"} · attempt {view.run.attempt} · rules v{view.run.ruleSetVersion} · code{" "}
-          <span className="font-mono">{/^[0-9a-f]{40}$/.test(view.run.codeSha) ? view.run.codeSha.slice(0, 7) : view.run.codeSha}</span> · {doneCount} of {stages.length} stages ·{" "}
-          {ms(Math.max(0, total))}
-          {finished ? " total" : " so far"}
-        </p>
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-1" role="img" aria-label={stageStates.map((s) => `${s.label}: ${STATE_UI[s.state].label}`).join(", ")}>
+            {stageStates.map((s) => (
+              <span key={s.id} title={`${s.label}: ${STATE_UI[s.state].label}`} className={cn("h-1 flex-1 rounded-full transition-colors", STATE_UI[s.state].bar)} />
+            ))}
+          </div>
+          <p className="tabular flex justify-between text-xs text-muted-foreground">
+            <span>
+              {doneCount} of {stages.length} stages
+            </span>
+            <span className="font-mono">
+              {ms(Math.max(0, total))}
+              {finished ? " total" : " so far"}
+            </span>
+          </p>
+        </div>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <ol className="relative flex flex-col rounded-xl border bg-card p-2" aria-label="Pipeline stages">
-          {stages.map((s, i) => {
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex flex-col gap-3">
+        <ol className="flex flex-col divide-y rounded-lg border bg-card" aria-label="Pipeline stages">
+          {stages.map((s) => {
             const units = unitsFor(s.id, s.perDocument, byStage.get(s.id) ?? [], view.jobs);
             const unitStates = units.map((u) => ({ u, ...unitState(u.job, [...u.current].reverse().find((e) => e.kind === "stage_end")) }));
             const state = s.perDocument ? rollUp(unitStates.filter((x) => x.u.job).map((x) => x.state)) : unitStates[0]?.state ?? "waiting";
@@ -529,103 +590,81 @@ export function LiveRun({ initial, stages }: { initial: RunView; stages: { id: s
               return (end?.payload as { ms?: number } | undefined)?.ms ?? (st === "running" && start ? Math.max(0, now - new Date(start.ts).getTime()) : undefined);
             };
             const singleDur = !s.perDocument && unitStates[0] ? durOf(unitStates[0].u, state) : undefined;
-            const last = i === stages.length - 1;
             const failedJob = units.find((u) => u.job?.status === "failed")?.job;
             return (
-              <li key={s.id} className="relative grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 px-3 py-3">
-                {!last && (
-                  <span aria-hidden className={cn("absolute top-10 bottom-[-0.75rem] left-[1.75rem] w-px", FINISHED.includes(state) ? "bg-foreground/25" : "bg-border")} />
-                )}
-                <span className={cn("relative z-10 grid size-7 place-items-center rounded-full border-2", ui.dot)}>
-                  <Icon aria-hidden className={cn("size-3.5", ui.spin && "animate-spin")} />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex h-7 items-center gap-3">
-                    <span className="font-medium">{s.label}</span>
-                    <span className={cn("text-xs font-medium", ui.text)}>
-                      {ui.label}
-                      {note ? ` — ${note}` : ""}
+              <li key={s.id} className={cn("px-4 py-3.5", state === "running" && "bg-link/[0.03]")}>
+                <div className="flex h-6 items-center gap-2.5 px-1">
+                  <Icon aria-hidden className={cn("size-4 shrink-0", ui.dot, ui.spin && "animate-spin")} strokeWidth={2.25} />
+                  <span className={cn("text-sm font-medium", state === "waiting" && "text-muted-foreground")}>{s.label}</span>
+                  <span className={cn("text-xs", ui.text)}>
+                    {ui.label}
+                    {note ? ` — ${note}` : ""}
+                  </span>
+                  {units.some((u) => u.current.some((e) => (e.payload as { carriedOver?: boolean }).carriedOver)) && (
+                    <span className="rounded-[4px] bg-muted px-1.5 text-[11px] leading-5 text-muted-foreground" title="This stage's result doesn't depend on what changed, so it was carried over from the previous attempt">
+                      carried over
                     </span>
-                    {units.some((u) => u.current.some((e) => (e.payload as { carriedOver?: boolean }).carriedOver)) && (
-                      <span className="rounded-full border border-dashed px-2 text-[11px] leading-5 text-muted-foreground" title="This stage's result doesn't depend on the value a person entered, so it was carried over from the previous run">
-                        carried over
-                      </span>
-                    )}
-                    {s.perDocument && units.length > 0 && <span className="text-xs text-muted-foreground">· one job per document</span>}
-                    {singleDur !== undefined && <span className="tabular ml-auto font-mono text-xs text-muted-foreground">{ms(singleDur)}</span>}
-                  </div>
-                  {state === "failed" && failedJob?.lastError && <p className="mt-1 text-xs text-st-rejected">{failedJob.lastError}</p>}
-
-                  {s.perDocument ? (
-                    <div className="mt-2 flex flex-col gap-2">
-                      {unitStates.map(({ u, state: st, note: n }) => {
-                        const d = docName(u.docId);
-                        const checks = u.current.filter((e) => e.kind === "check").map((e) => e.payload as unknown as Check);
-                        const dur = durOf(u, st);
-                        const sui = STATE_UI[st];
-                        const SIcon = sui.icon;
-                        return (
-                          <div key={u.docId} className="rounded-lg border bg-background/60 px-2 py-1.5">
-                            <div className="flex items-center gap-2 px-2 py-1 text-sm">
-                              {d?.mime.startsWith("image/") ? <ImageIcon aria-hidden className="size-3.5 text-muted-foreground" /> : <FileTextIcon aria-hidden className="size-3.5 text-muted-foreground" />}
-                              <span className="truncate font-medium">{d?.filename ?? "document"}</span>
-                              <span className="text-xs text-muted-foreground">{d?.slot.replaceAll("_", " ")}</span>
-                              <span className={cn("ml-auto inline-flex items-center gap-1 text-xs", sui.text)}>
-                                <SIcon aria-hidden className={cn("size-3", sui.spin && "animate-spin")} />
-                                {sui.label}
-                                {n ? ` — ${n}` : ""}
-                              </span>
-                              {dur !== undefined && <span className="tabular font-mono text-xs text-muted-foreground">{ms(dur)}</span>}
-                            </div>
-                            {checks.length > 0 && (
-                              <ul className="flex flex-col">
-                                {checks.map((c) => (
-                                  <CheckRow key={c.checkId} c={c} docId={docFor(c.checkId)} />
-                                ))}
-                              </ul>
-                            )}
-                            {u.superseded > 0 && <p className="px-2 text-[11px] text-muted-foreground">{u.superseded} check rows from an earlier attempt superseded</p>}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    (() => {
-                      const u = units[0];
-                      const checks = u ? u.current.filter((e) => e.kind === "check").map((e) => e.payload as unknown as Check) : [];
-                      return (
-                        <>
-                          {checks.length > 0 && (
-                            <ul className="mt-1.5 -ml-2 flex flex-col">
-                              {checks.map((c) => (
-                                <CheckRow key={c.checkId} c={c} docId={docFor(c.checkId)} />
-                              ))}
-                            </ul>
-                          )}
-                          {u && u.superseded > 0 && <p className="mt-1 text-[11px] text-muted-foreground">{u.superseded} check rows from an earlier attempt superseded</p>}
-                        </>
-                      );
-                    })()
                   )}
+                  {s.perDocument && units.length > 0 && <span className="hidden text-xs text-muted-foreground sm:inline">· one job per document</span>}
+                  {singleDur !== undefined && <span className="tabular ml-auto font-mono text-xs text-muted-foreground">{ms(singleDur)}</span>}
                 </div>
+                {state === "failed" && failedJob?.lastError && <p className="mt-1 pl-7 text-xs text-st-rejected">{failedJob.lastError}</p>}
+
+                {s.perDocument ? (
+                  units.length > 0 && (
+                  <div className="mt-2.5 ml-6 flex flex-col divide-y overflow-hidden rounded-md border">
+                    {unitStates.map(({ u, state: st, note: n }) => {
+                      const d = docName(u.docId);
+                      const checks = u.current.filter((e) => e.kind === "check").map((e) => e.payload as unknown as Check);
+                      const dur = durOf(u, st);
+                      const sui = STATE_UI[st];
+                      const SIcon = sui.icon;
+                      return (
+                        <div key={u.docId} className="bg-background/50 px-1.5 py-1.5">
+                          <div className="flex items-center gap-2 px-2 py-1 text-[13px]">
+                            {d?.mime.startsWith("image/") ? <ImageIcon aria-hidden className="size-3.5 text-muted-foreground" /> : <FileTextIcon aria-hidden className="size-3.5 text-muted-foreground" />}
+                            <span className="truncate font-medium">{d?.filename ?? "document"}</span>
+                            <span className="hidden text-xs text-muted-foreground sm:inline">{d?.slot.replaceAll("_", " ")}</span>
+                            <span className={cn("ml-auto inline-flex items-center gap-1 text-xs", sui.text)}>
+                              <SIcon aria-hidden className={cn("size-3", sui.spin && "animate-spin")} />
+                              {sui.label}
+                              {n ? ` — ${n}` : ""}
+                            </span>
+                            {dur !== undefined && <span className="tabular w-14 text-right font-mono text-xs text-muted-foreground">{ms(dur)}</span>}
+                          </div>
+                          <ChecksList checks={checks} docFor={docFor} />
+                          {u.superseded > 0 && <p className="px-2 text-[11px] text-muted-foreground">{u.superseded} check rows from an earlier attempt superseded</p>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  )
+                ) : (
+                  (() => {
+                    const u = units[0];
+                    const checks = u ? u.current.filter((e) => e.kind === "check").map((e) => e.payload as unknown as Check) : [];
+                    return (
+                      <>
+                        <ChecksList checks={checks} docFor={docFor} className="mt-1 ml-4" />
+                        {u && u.superseded > 0 && <p className="mt-1 ml-6 text-[11px] text-muted-foreground">{u.superseded} check rows from an earlier attempt superseded</p>}
+                      </>
+                    );
+                  })()
+                )}
               </li>
             );
           })}
         </ol>
+        <p className="px-1 text-xs leading-relaxed text-muted-foreground">
+          Each stage is its own job with a lease, and Extraction runs one job per document, so a slow OCR never holds up the others. This page polls every {POLL_MS} ms and each
+          poll runs the next job: durations are real, with no artificial delays. <MethodBadge method="text_layer" /> exact, from a PDF&apos;s text layer ·{" "}
+          <MethodBadge method="ocr" /> local OCR: can confirm a typed value, never overrule one on its own.
+        </p>
+        </div>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
           <DecisionCard decision={decision} finished={finished} />
           <Messages messages={view.messages} />
-          <section className="rounded-xl border bg-card p-5 text-xs text-muted-foreground">
-            <h2 className="mb-2 font-medium text-foreground">How this view works</h2>
-            <p>
-              Each stage is its own job with a lease; Extraction runs one job per document, so a slow OCR never holds up the others. This page polls every {POLL_MS} ms,
-              and each poll also runs the next job, so durations are real and there are no artificial delays. A stage shows <em>running</em> only while its lease is valid.
-            </p>
-            <p className="mt-2">
-              <MethodBadge method="text_layer" /> exact, from a PDF&apos;s text layer · <MethodBadge method="ocr" /> recognised by local OCR: it can confirm a typed value, never overrule one on its own.
-            </p>
-          </section>
         </aside>
       </div>
     </div>

@@ -66,7 +66,7 @@ export default async function SubmissionPage(props: PageProps<"/submissions/[id]
           <ArrowLeftIcon aria-hidden className="size-3.5" /> Submissions
         </Link>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{s.vendor}</h1>
+          <h1 className="text-[22px] leading-tight font-semibold">{s.vendor}</h1>
           <StatusBadge status={s.status} />
           {s.isFixture && (
             <span className="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 text-[11px] text-muted-foreground">
@@ -80,7 +80,7 @@ export default async function SubmissionPage(props: PageProps<"/submissions/[id]
           {latest && (
             <>
               {" · "}
-              <Link href={`/runs/${latest.id}`} className="inline-flex items-center gap-0.5 text-primary hover:underline">
+              <Link href={`/runs/${latest.id}`} className="inline-flex items-center gap-0.5 text-link hover:underline">
                 live run <ArrowRightIcon aria-hidden className="size-3" />
               </Link>
             </>
@@ -93,7 +93,7 @@ export default async function SubmissionPage(props: PageProps<"/submissions/[id]
           <Section title="Attempts">
             <ol className="grid gap-3 sm:grid-cols-2">
               {s.runs.map((r, i) => (
-                <li key={r.id} className={cn("flex flex-col gap-2 rounded-xl border bg-card p-4", i === s.runs.length - 1 && "ring-1 ring-primary/20")}>
+                <li key={r.id} className={cn("flex flex-col gap-2 rounded-lg border bg-card p-4", i === s.runs.length - 1 && "ring-1 ring-primary/20")}>
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium">Attempt {r.attempt}</span>
                     {r.decision ? <StatusBadge status={r.decision} /> : <span className="text-xs text-muted-foreground">{r.status}</span>}
@@ -102,7 +102,7 @@ export default async function SubmissionPage(props: PageProps<"/submissions/[id]
                   {r.summary && <p className="line-clamp-3 text-sm">{r.summary}</p>}
                   <div className="mt-auto flex items-center justify-between text-xs text-muted-foreground">
                     <span className="tabular">{when.format(r.startedAt)}</span>
-                    <Link href={`/runs/${r.id}`} className="text-primary hover:underline">
+                    <Link href={`/runs/${r.id}`} className="text-link hover:underline">
                       Open run
                     </Link>
                   </div>
@@ -186,13 +186,13 @@ export default async function SubmissionPage(props: PageProps<"/submissions/[id]
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
           {s.actions.length > 0 && (
-            <section className="rounded-xl border bg-card p-5">
+            <section className="rounded-lg border bg-card p-5">
               <h2 className="mb-3 text-sm font-semibold">Reviewer decision</h2>
               <ReviewPanel submissionId={s.id} actions={s.actions} needsSource={s.needsVerificationSource} />
             </section>
           )}
           {openVerification.map((t) => (
-            <section key={t.id} className="rounded-xl border bg-card p-5">
+            <section key={t.id} className="rounded-lg border bg-card p-5">
               <h2 className="mb-1 text-sm font-semibold">{t.title}</h2>
               {t.kind === "bank_verification" ? (
                 <CloseVerificationTask taskId={t.id} />
@@ -201,7 +201,7 @@ export default async function SubmissionPage(props: PageProps<"/submissions/[id]
               )}
             </section>
           ))}
-          <section className="rounded-xl border bg-card p-5">
+          <section className="rounded-lg border bg-card p-5">
             <h2 className="mb-3 text-sm font-semibold">On record</h2>
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-xs">
               {Object.entries(s.form)
@@ -216,12 +216,12 @@ export default async function SubmissionPage(props: PageProps<"/submissions/[id]
                 ))}
             </dl>
           </section>
-          <section className="rounded-xl border bg-card p-5">
+          <section className="rounded-lg border bg-card p-5">
             <DeleteSubmission submissionId={s.id} />
             {!s.isFixture && <p className="mt-2 text-[11px] text-muted-foreground">Not sample data: deleted automatically 24 h after it arrived.</p>}
           </section>
           {s.tasks.length > 0 && (
-            <section className="rounded-xl border bg-card p-5">
+            <section className="rounded-lg border bg-card p-5">
               <h2 className="mb-3 text-sm font-semibold">Tasks</h2>
               <ul className="flex flex-col gap-2 text-xs">
                 {s.tasks.map((t) => (
