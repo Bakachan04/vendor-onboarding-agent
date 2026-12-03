@@ -478,3 +478,11 @@ The console and the vendor portal no longer mention the build plan, "demo" or st
 
 **Implementation note.** Class merging now uses `tailwind-merge`: the old `cn` package concatenated classes, so a variant's `border-transparent` silently beat a caller's border.
 
+## 21. Five samples on the page, eleven in the test suite
+
+**Before:** the Sample runs page listed all eleven fixtures from SPEC.md §8.
+
+**Now:** it lists the five the walkthrough uses: F1 and F2 (best paths), F3, F4 and F5 (edge cases). Each row says what the sample shows and why it's there.
+
+**Why.** The eleven fixtures are acceptance tests: each one proves a single rule (a checksum-valid typo, a foreign VAT ID, a reused bank account, hidden text aimed at the AI, and so on). A reviewer needs to see the main paths, not every rule. The other six are still committed and `npm run fixtures:test` runs all eleven, so nothing lost coverage.
+

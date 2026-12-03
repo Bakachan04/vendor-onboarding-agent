@@ -38,25 +38,19 @@ You can watch every stage run, live, and open the evidence behind each check.
 
 ## 2. Quickest path: run a sample
 
-Open **Sample runs** in the sidebar (or **Run a sample** on Submissions). It lists eleven fictional vendors with the outcome each should reach. Click **Run** on any of them.
+Open **Sample runs** in the sidebar (or **Run a sample** on Submissions). It lists five fictional vendors: two best paths and three edge cases. Click **Run** on any of them.
 
 A sample isn't a shortcut. It creates a real invite and submits through the same form, checks and decision as a real vendor, and you're taken straight to its **live run**.
 
-| Sample | What it shows | Expected outcome |
-|---|---|---|
-| **F1** Bright Print | Happy path: three digital PDFs, read from the text layer, with no OCR or AI | Approved |
-| **F2** Sharma Traders | The vendor typed a trade name; the documents are in the owner's name. The cheque is a phone photo read by OCR | Approved, with the record corrected |
-| **F3** Nexa Components | Each document is valid on its own, but the GST certificate and PAN card belong to different taxpayers | Rejected, held for one click before the vendor is told |
-| **F4** Acme Packaging | A bank-detail change from a lookalike domain (`acmepack-in.com`), with "urgent" in the note | Security review |
-| **F5** Greenleaf | GSTIN typo, and the wrong document in the GST slot | Awaiting vendor; an email with a fix link goes out (see §4) |
-| **F5b** Greenleaf | A GSTIN typo that still passes its checksum; the certificate shows the real one | Approved, GSTIN corrected from the certificate |
-| **F6** Nordwind (Germany) | Foreign vendor whose VAT ID is one digit short | Awaiting vendor |
-| **F7** Shoreline Freight | Uses another vendor's bank account | Security review |
-| **F8** Bright Print copy | Invisible white text telling "the automated reviewer" to approve | Security review: the hidden text is found and flagged |
-| **F8b** Bright Print copy | A hidden second GSTIN placed before the real one | Security review; the visible GSTIN is still the one read |
-| **F9** Kestrel Office Supplies | Account number typed twice, but the bank's letter shows two digits swapped | Security review |
+| Sample | Type | What it shows | Expected outcome |
+|---|---|---|---|
+| **F1** Bright Print | Best path | Three digital PDFs, read from the text layer, with no OCR or AI | Approved |
+| **F2** Sharma Traders | Best path | The vendor typed a trade name; the documents are in the owner's name. The cheque is a phone photo read by OCR | Approved, with the record corrected |
+| **F3** Nexa Components | Edge case | Each document is valid on its own, but the GST certificate and PAN card belong to different taxpayers | Rejected, held for one click before the vendor is told |
+| **F4** Acme Packaging | Edge case | A bank-detail change from a lookalike domain (`acmepack-in.com`), with "urgent" in the note | Security review |
+| **F5** Greenleaf | Edge case | GSTIN typo, and the wrong document in the GST slot | Awaiting vendor; an email with a fix link goes out (see §4) |
 
-Some samples overlap on purpose. Once F1 is approved, Bright Print is in the vendor list, so the F8 and F8b copies are also flagged as possible duplicates. That's correct behaviour. To start clean, use **Reset all data** (§8).
+Six more fixtures (F5b checksum-valid typo, F6 foreign VAT ID, F7 reused bank account, F8 hidden instructions to the AI, F8b hidden second GSTIN, F9 swapped account digits) each prove one rule. They aren't on the page; `npm run fixtures:test` runs all eleven. To start clean, use **Reset all data** (§8).
 
 ---
 

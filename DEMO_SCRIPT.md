@@ -1,124 +1,135 @@
-# Demo recording script (5 minutes)
+# Demo script (about 5 minutes)
 
 **Live app:** https://vendor-onboarding-agent-kappa.vercel.app (passcode required)
 
-Follows SPEC.md §15. Times are targets; the stage timings on screen are real, so runs take 8–15 s each.
+The video uses five samples: two best paths and three edge cases. Each one is there to show a different thing the agent does. The runs are real, so each takes 8–15 seconds. Talk over the stages while they run.
+
+| Sample | Type | What it shows |
+|---|---|---|
+| F1 Bright Print | Best path | A clean vendor gets approved without a person or an AI call |
+| F2 Sharma Traders | Best path | A messy but honest vendor still gets approved, and the record gets fixed |
+| F3 Nexa Components | Edge case | Documents that contradict each other get rejected |
+| F4 Acme Packaging | Edge case | A fake bank-change request is held, and the fraudster learns nothing |
+| F5 Greenleaf | Edge case | An incomplete submission is fixed by the vendor through a link, then approved |
 
 ---
 
-## Before you hit record (5 minutes of setup)
+## Setup (before you record)
 
 1. Open the live app and enter the passcode.
-2. On **Sample runs**, click **Reset all data → Yes, reset**, so the dashboard starts empty.
-3. Warm it up: run **F1** once, wait for it to finish, then **Reset all data** again. The first request after idle wakes Neon and the functions; you don't want that on camera.
-4. Open a second tab with the inbox **adi.bhatt2004@gmail.com**. Every sample email lands there (subject starts with `[to …]`).
-5. Have `fixtures/F5/gst-certificate.pdf` from the project folder ready to drag in (for F5's resubmission).
-6. Browser zoom 90–100%, window at least 1400 px wide, notifications off.
+2. Go to **Sample runs**, click **Reset all data**, and confirm. The dashboard should be empty.
+3. Run **F1** once and let it finish, then reset again. The first request after a quiet spell is slow while the database wakes up, and you don't want that on camera.
+4. Open a second tab with the inbox **adi.bhatt2004@gmail.com**. Sample emails land there, and their subjects start with `[to …]`.
+5. Keep `fixtures/F5/gst-certificate.pdf` handy. You'll drag it in during F5.
+6. Use a window at least 1400 px wide, zoom at 90–100%, with notifications off.
 
 ---
 
-## 0:00–0:30 — The problem and the principles
+## 0:00–0:30 · What this is
 
-*Screen: the empty Submissions dashboard.*
+*Screen: the empty Submissions page.*
 
-> "Vendor onboarding today is manual review, manual chasing, and an inbox as the audit trail — and it's where payment fraud gets in. This agent reads every document, checks every field against the documents, against each other and against the vendor master, and returns Approved, Pending or Rejected with the evidence for each.
-> Three principles: rules decide, and every decision shows its evidence; the cheapest reliable method reads first — PDF text, then local OCR, then AI only for what failed; and it runs at zero cost."
+> "When a company takes on a new supplier, someone has to check the GST certificate, the PAN card and the bank details, chase the supplier for whatever's missing, and watch for fraud. Most of that is done by hand over email.
+>
+> This agent does the checking. It reads each document, compares it with what the supplier typed and with the company's existing vendor list, and ends with approved, pending or rejected. For every decision it shows which rule fired and what it saw.
+>
+> Three rules I built it around. Fixed rules make the decision, not the AI. It reads documents the cheapest way that works: PDF text first, then free OCR, and AI only as a last resort. And it costs nothing to run."
 
 ---
 
-## 0:30–1:20 — F1: the happy path
+## 0:30–1:20 · F1: the best path
 
-*Open **Sample runs** in the sidebar and click **Run** on **F1 · Bright Print Solutions**.*
+*Go to **Sample runs** and click **Run** on F1, Bright Print Solutions.*
 
-> "This creates a real invite and submits through the same intake a vendor uses — nothing precomputed."
+**Why this sample:** it's what most suppliers look like. Every document is a proper digital PDF and everything matches.
+
+> "This goes through the same form a real supplier fills in. Nothing is pre-recorded."
 
 While it runs, point at:
-- each stage starting and finishing with its **real duration**, and Extraction running **one job per document**;
-- the **Text** badges: "all three are digital PDFs, read from the text layer — no OCR, no AI call";
-- **Document check → D5**: "the integrity scan rendered every page twice to find hidden text — none here".
+- The stages finishing one by one, each with its real time. Extraction runs one job per document.
+- The **Text** badges. "All three documents are digital PDFs, so the text is read straight from the file. No OCR and no AI."
 
-Passed checks are folded away; under Extraction click **Show**, then **E.gst_certificate** to open the evidence: extracted values, the method, the document beside them.
+When it's done, click **Show** under Extraction and open **E.gst_certificate**.
 
-*Decision card: **Approved**.*
+> "Every check shows its evidence: the value it read, how it read it, and the document next to it."
 
-> "Approved — but note **Not bank-verified**: approval doesn't release money. A bank-verification task is open, and the decision says which rule set and code version made it."
+*The decision says **Approved**.*
+
+> "It's approved, but notice it says *not bank-verified*. Approval doesn't release payments. Someone still confirms the bank account before the first payment goes out."
 
 ---
 
-## 1:20–2:30 — F2 vs F3: two "name mismatches"
+## 1:20–2:30 · F2 and F3: two name mismatches
 
-*Back to **Sample runs**, click **Run** on **F2 · Sharma Traders**.*
+*Back to **Sample runs**, run F2, Sharma Traders.*
 
-> "The vendor typed 'Sharma Traders' but the PAN card says Rakesh Sharma. The cheque is a phone photo."
+**Why this sample:** real suppliers are messy. Here the supplier typed their shop name, "Sharma Traders", but the PAN card is in the owner's name, Rakesh Sharma. And the cheque is a photo taken on a phone.
 
 Point at:
-- the cheque row: **OCR** badge, ~2 s, "read locally, no AI";
-- **X8**: "the OCR read matches the number the vendor typed twice — corroborated";
-- the decision: **Approved**, with **Record corrected: legal name → Rakesh Sharma, trade name → Sharma Traders**, and X5 explaining it's a proprietorship.
+- The cheque has an **OCR** badge. "The photo is read with free OCR, on our own server. Still no AI."
+- **X8**. "The account number read from the photo matches the one the supplier typed twice."
+- The decision. "**Approved**, and the record is corrected: legal name Rakesh Sharma, trade name Sharma Traders. This is normal for a sole proprietor, so the agent fixes the record instead of rejecting a real supplier."
 
-*Back, **Run** **F3 · Nexa Components**.*
+*Back to **Sample runs**, run F3, Nexa Components.*
 
-> "Same surface problem — the trade name matches. But look:"
+**Why this sample:** it looks just like F2 on the surface, and that's on purpose. It shows the rules can tell a harmless mismatch from a real problem.
 
-Point at **X1** and **X6** (IDENTITY):
-> "The GST certificate is registered to a proprietor under a different PAN; the PAN card is a company PAN. The documents disagree about who this vendor is. **Rejected** — and the rejection waits for one click from procurement before the vendor is told."
+Point at **X1** and **X6**:
 
----
-
-## 2:30–3:30 — F4: bank-detail change from a lookalike domain
-
-*Back, **Run** **F4 · Acme Packaging (bank-detail change)**.*
-
-> "An email from acmepack**-in**.com asks to move Acme's payments to a Kolkata account, urgently."
-
-Point at **M3** (lookalike domain) and **M4** (not a known contact) as RISK; X7, X5, M5 as warnings.
-
-Open the **Messages** panel (right side) and expand each:
-> "The requester gets only the standard receipt — the same one everyone gets, so it tips off nobody. Priya Menon, the real contact on file, gets a notice that a change was requested. And procurement gets the alert: call Priya on the number on file, never a number from this request. Current bank details unchanged."
-
-Optional: switch to the inbox tab and show the three emails.
+> "The GST certificate belongs to one person's PAN, and the PAN card is a company's. The documents disagree about who this supplier is. That's **Rejected**. The supplier isn't told until someone in procurement confirms it with one click."
 
 ---
 
-## 3:30–4:40 — F5: the full loop with a real email
+## 2:30–3:30 · F4: a fake bank-detail change
 
-*Back, **Run** **F5 · Greenleaf Facility Services**.*
+*Back to **Sample runs**, run F4, Acme Packaging.*
 
-> "Two problems: the GSTIN fails its checksum — a typo — and the PAN card was uploaded in the GST-certificate slot."
+**Why this sample:** this is the most common way companies lose money to fraud. Someone pretends to be an existing supplier and asks for payments to go to a new account.
 
-Decision: **Pending — awaiting vendor**. Click **Submission, emails & audit trail**; if a message still says *Queued*, refresh once (every request also sends one queued email).
+> "This email comes from acmepack**-in**.com. Acme's real domain is acmepack.in. It's urgent, and it wants payments moved to a new account."
 
-*Switch to the inbox:* open "We need 2 things…", read the two asks, click the link.
+Point at **M3**, the lookalike domain, and **M4**, a sender who isn't a known contact. Both are marked RISK.
 
-> "The link works once, and the page asks only for what was missing."
+Open **Messages** on the right and expand each one:
 
-Type GSTIN **33AAQFG3398B1ZC**, drag in `gst-certificate.pdf`, **Send**, then open the procurement link on the confirmation.
-
-> "Attempt 2. Only the checks that read the GSTIN or the certificate re-run; the rest carry over — you can see 'carried over' on them."
-
-Decision: **Approved**. Show the approval email in the inbox.
+> "The person who asked gets the same receipt everyone gets, so they can't tell they've been caught. Priya Menon, Acme's real contact on file, is told a change was requested. And procurement gets the alert: call Priya on the number we already have, never a number from this request. Payments keep going to the old account."
 
 ---
 
-## 4:40–5:00 — Dashboard and what's next
+## 3:30–4:40 · F5: fixing a submission through the email link
 
-*Back to Submissions.*
+*Back to **Sample runs**, run F5, Greenleaf Facility Services.*
 
-Point at the KPI row, **Reading cost** (the method mix: Text / OCR / AI / Human, OCR jobs and AI calls per onboarding) and **Accuracy** (auto-approval mode, audit coverage).
+**Why this sample:** a lot of submissions aren't wrong, just incomplete. This shows the agent asking for exactly what's missing, and only that.
 
-> "Cost is measured, not guessed: most values are read from the text layer for free, and the AI is used only for fixture files when the cheaper readers fail. Next steps: live GST-portal and MCA lookups, penny-drop bank verification, and a cooling-off period for bank changes."
+> "Two problems. The GSTIN has a typo, and its check digit doesn't add up. And the PAN card was uploaded where the GST certificate should go."
+
+The decision is **Pending — awaiting vendor**. Click **Submission details**. If an email still says *Queued*, refresh once.
+
+*Switch to the inbox and open "We need 2 things…". Read the two items, then click the link.*
+
+> "The link works once, and the page only asks for the two things that were wrong."
+
+Type the GSTIN **33AAQFG3398B1ZC**, drag in `gst-certificate.pdf`, and click **Send**.
+
+> "This is attempt two. Only the checks that look at the GSTIN or the certificate run again. Everything else is carried over."
+
+*The decision is **Approved**. Show the approval email in the inbox.*
 
 ---
 
-## If you have spare seconds (or for Q&A)
+## 4:40–5:00 · Dashboard and next steps
 
-- **F8** — invisible text telling "the automated reviewer" to approve. Open **D5**: it lists the hidden sentences, why they're hidden (no visible pixels), the page beside them. "The AI can't approve anything — and a document that tries to make it is a fraud signal."
-- **F9** — account typed twice vs the bank's own letter, two digits swapped: X8 RISK straight from the text, no AI, no guessing.
-- **Tasks**, **Vendor master** pages.
-- **Invites → No individual sponsor**: a vendor nobody sponsors is still onboarded, but never auto-approved — it waits for a person's sign-off.
+*Go back to **Submissions**.*
 
-## If something goes wrong on camera
+Point at the numbers at the top, then **Reading cost**, which shows how many values came from PDF text, OCR, AI or a person.
 
-- A run looks stuck: it isn't faked — a stage only shows *running* while its lease is valid; keep the page open (polling drives the work) or refresh.
-- An email hasn't arrived: refresh the submission page once or twice; check Spam.
-- Start over: **Sample runs → Reset all data**.
+> "Most values come straight from the PDF text for free. AI is only a fallback, and it decides nothing. Next, I'd add live checks against the GST portal and the company registry, a small test payment to verify bank accounts, and a waiting period before changed bank details are used."
+
+---
+
+## If something goes wrong while recording
+
+- **A run looks stuck.** Keep the page open; it moves the work along. Or refresh.
+- **An email hasn't arrived.** Refresh the submission page once or twice, and check Spam.
+- **You need to start over.** Go to **Sample runs**, then **Reset all data**.
