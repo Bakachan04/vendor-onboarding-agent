@@ -2,8 +2,8 @@
 // internal risk signal by accident. The receipt is identical for every submission apart from the name and
 // reference, and is queued at intake, before any check runs — so it reveals nothing about the outcome.
 
-export const PROCUREMENT_CONTACT = process.env.PROCUREMENT_EMAIL ?? "procurement@demo-co.example";
-const SIGN = "Procurement team, Demo Co.";
+export const PROCUREMENT_CONTACT = process.env.PROCUREMENT_EMAIL ?? "procurement@example.com";
+const SIGN = "Procurement team";
 
 export const reference = (submissionId: string) => submissionId.slice(0, 8).toUpperCase();
 
@@ -89,7 +89,7 @@ export function approval(p: { name: string; vendor: string; submissionId: string
     body: [
       `Hello ${p.name},`,
       "",
-      `${p.vendor} is now set up as a supplier with Demo Co. Your supplier reference is ${reference(p.submissionId)}.`,
+      `${p.vendor} is now set up as a supplier with us. Your supplier reference is ${reference(p.submissionId)}.`,
       ...(vendorFacing.length
         ? ["", "We used your documents where they differed from the form:", ...vendorFacing.map((c) => `- You entered ${label[c.field]} ${c.from}; your documents show ${c.to}, so we've used that.`)]
         : []),
@@ -107,7 +107,7 @@ export function procurementApproved(p: { vendor: string; submissionId: string; n
     templateId: "procurement_approved",
     subject: `Approved: ${p.vendor} (ref ${reference(p.submissionId)})`,
     body: [
-      `${p.vendor} was approved${p.autoApproved ? " automatically (demo org: auto-approval on, not earned via shadow mode)" : ""}.`,
+      `${p.vendor} was approved${p.autoApproved ? " automatically: every check passed" : ""}.`,
       "",
       "Bank details not bank-verified — verify by a call-back before the first payment. Do not use any phone number or email from the submission.",
       ...(p.notes.length ? ["", "Notes:", ...p.notes.map((n) => `- ${n}`)] : []),
@@ -123,7 +123,7 @@ export function rejection(p: { name: string; vendor: string; submissionId: strin
     body: [
       `Hello ${p.name},`,
       "",
-      `Thank you for applying to become a supplier to Demo Co. We're not able to set up ${p.vendor} on the basis of the documents provided: they don't consistently identify one business.`,
+      `Thank you for applying to become our supplier. We're not able to set up ${p.vendor} on the basis of the documents provided: they don't consistently identify one business.`,
       "",
       "A valid application needs a GST registration certificate, PAN card and bank proof that all belong to the business applying. If you believe this is a mistake, please contact the person who invited you.",
       "",

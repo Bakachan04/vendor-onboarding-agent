@@ -17,7 +17,7 @@ export type OutboxMessage = {
   body: string;
 };
 
-export const messageIdFor = (key: string) => `<${createHash("sha256").update(key).digest("hex").slice(0, 32)}@vendor-onboarding.demo>`;
+export const messageIdFor = (key: string) => `<${createHash("sha256").update(key).digest("hex").slice(0, 32)}@vendor-onboarding.app>`;
 
 export async function enqueue(tx: Tx | DB, m: OutboxMessage & { orgId: string; submissionId: string; runId?: string | null }) {
   await tx

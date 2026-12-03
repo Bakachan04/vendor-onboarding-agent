@@ -1,12 +1,10 @@
 import Link from "next/link";
-import { DemoBanner } from "@/components/demo-banner";
 import { ConsoleNav } from "./console-nav";
 
 // Procurement console: a dark ink bar sets it apart from the vendor portal (SPEC.md §9: two sides, visually distinct).
 export default function ConsoleLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <DemoBanner />
       <header className="bg-sidebar text-sidebar-foreground">
         <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-x-8 gap-y-1 px-6 py-2">
           <Link href="/" className="flex shrink-0 items-center gap-2.5 font-semibold tracking-tight whitespace-nowrap text-sidebar-primary">

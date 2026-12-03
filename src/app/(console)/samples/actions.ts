@@ -20,7 +20,7 @@ export async function runSampleAction(fd: FormData) {
   if (fx.type === "bank_change") {
     ({ runId } = await createBankChangeSubmission(bankChangeForm.parse(fx.form), files));
   } else {
-    const { token } = await createInvite({ ...fx.invite!, createdBy: "demo:load-sample" });
+    const { token } = await createInvite({ ...fx.invite!, createdBy: "procurement:sample" });
     ({ runId } = await createNewVendorSubmission(token, newVendorForm.parse(fx.form), files));
   }
   scheduleDrain();

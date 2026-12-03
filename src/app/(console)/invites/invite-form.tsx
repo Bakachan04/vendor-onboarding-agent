@@ -2,9 +2,10 @@
 
 import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckIcon, CopyIcon, ExternalLinkIcon, MailIcon, WandSparklesIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, ExternalLinkIcon, MailIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -17,31 +18,13 @@ const SOURCES = [
   { value: "other", label: "Other" },
 ];
 
-// Clearly synthetic demo values; a person can type real ones.
-const DEMO = {
-  sponsorName: "Ravi Iyer (Plant operations)",
-  sponsorReason: "Corrugated boxes for the Q1 packaging line",
-  vendorName: "Acme Packaging Pvt Ltd",
-  contactName: "Priya Menon",
-  contactEmail: "priya.menon@example.com",
-  contactPhone: "+91 98450 00000",
-};
-
 export function InviteForm() {
   const [state, action, pending] = useActionState<InviteState, FormData>(createInviteAction, null);
   const formRef = useRef<HTMLFormElement>(null);
   const [copied, setCopied] = useState(false);
   const errors = state && !state.ok ? state.errors : {};
   const values = state && !state.ok ? state.values : {};
-
-  function fillDemo() {
-    const f = formRef.current;
-    if (!f) return;
-    for (const [k, v] of Object.entries(DEMO)) {
-      const el = f.elements.namedItem(k) as HTMLInputElement | HTMLTextAreaElement | null;
-      if (el) el.value = v;
-    }
-  }
+  const [noSponsor, setNoSponsor] = useState(values.noSponsor === "on");
 
   return (
     <div className="flex flex-col gap-6">
@@ -51,7 +34,7 @@ export function InviteForm() {
           <AlertTitle>Invite created for {state.vendorName}</AlertTitle>
           <AlertDescription className="flex flex-col gap-3">
             <span>
-              Single use, expires in 14 days. Emailing it to {state.contactEmail} arrives on Day 5; for now, open or copy the link.
+              Single use, expires in 14 days. Send it to {state.contactEmail}, or open it yourself.
             </span>
             <code className="block truncate rounded-md border bg-card px-3 py-2 font-mono text-xs text-foreground">{state.link}</code>
             <span className="flex gap-2">
@@ -84,20 +67,28 @@ export function InviteForm() {
       <form ref={formRef} action={action} className="rounded-xl border bg-card p-6">
         <FieldGroup>
           <FieldSet>
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <FieldLegend>Who needs this vendor</FieldLegend>
-                <FieldDescription>An employee vouches for every new vendor. That&apos;s the first control against fake vendors.</FieldDescription>
+            <FieldLegend>Who needs this vendor</FieldLegend>
+            <FieldDescription>An employee vouches for every new vendor. That&apos;s the first control against fake vendors.</FieldDescription>
+            <Field orientation="horizontal">
+              <Checkbox id="noSponsor" name="noSponsor" checked={noSponsor} onCheckedChange={(v) => setNoSponsor(v === true)} />
+              <div className="flex flex-col gap-0.5">
+                <FieldLabel htmlFor="noSponsor">No individual sponsor (sourced by procurement)</FieldLabel>
+                <FieldDescription>
+                  For a vendor procurement found itself, such as an RFQ winner. A person must sign off the approval, even when every check passes.
+                </FieldDescription>
               </div>
-              <Button type="button" variant="ghost" size="sm" onClick={fillDemo}>
-                <WandSparklesIcon data-icon="inline-start" />
-                Fill demo values
-              </Button>
-            </div>
+            </Field>
             <FieldGroup className="grid gap-4 sm:grid-cols-2">
-              <Field data-invalid={!!errors.sponsorName || undefined}>
+              <Field data-invalid={!!errors.sponsorName || undefined} data-disabled={noSponsor || undefined}>
                 <FieldLabel htmlFor="sponsorName">Sponsor</FieldLabel>
-                <Input id="sponsorName" name="sponsorName" defaultValue={values.sponsorName} aria-invalid={!!errors.sponsorName} />
+                <Input
+                  id="sponsorName"
+                  name="sponsorName"
+                  placeholder={noSponsor ? "None" : "Name (team)"}
+                  disabled={noSponsor}
+                  defaultValue={values.sponsorName}
+                  aria-invalid={!!errors.sponsorName}
+                />
                 <FieldError>{errors.sponsorName}</FieldError>
               </Field>
               <Field data-invalid={!!errors.sponsorReason || undefined}>

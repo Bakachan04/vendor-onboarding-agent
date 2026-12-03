@@ -62,6 +62,29 @@ describe("pipeline", () => {
     expect(t.map((x) => x.kind).sort()).toEqual(["audit", "bank_verification"]);
   });
 
+  it("no individual sponsor: the same clean F1 waits for a person's sign-off; Intake and Communication report real messages", async () => {
+    const { resetDemo } = await import("@/lib/lifecycle");
+    const { outbox } = await import("@/db/schema");
+    const db = await getDb();
+    await resetDemo(db); // F1 above joined the vendor master; start from the seeded master
+    await db.insert(ifscDirectory).values(ifscSeed.rows).onConflictDoNothing();
+    const { token } = await createInvite({ ...F1.invite!, sponsorName: null, createdBy: "test" });
+    const { runId, submissionId } = await createNewVendorSubmission(token, form, files);
+    await drainAll();
+    const [sub] = await db.select().from(submissions).where(eq(submissions.id, submissionId));
+    expect(sub.status).toBe(STATUS.awaitingSignoff);
+    const t = await db.select().from(tasks).where(eq(tasks.submissionId, submissionId));
+    expect(t.map((x) => x.kind)).toContain("signoff");
+    const msgs = await db.select().from(outbox).where(eq(outbox.submissionId, submissionId));
+    expect(msgs.map((m) => m.templateId)).not.toContain("approval"); // nothing tells the vendor until a person approves
+    const checks = await db.select().from(checkResults).where(eq(checkResults.runId, runId));
+    expect(checks.find((c) => c.checkId === "intake.receipt")?.status).toBe("pass");
+    expect(checks.find((c) => c.checkId === "comms")?.status).toBeDefined();
+    expect(checks.some((c) => c.status === "stub")).toBe(false);
+    await resetDemo(db);
+    await db.insert(ifscDirectory).values(ifscSeed.rows).onConflictDoNothing();
+  });
+
   it("editing one value of a sample makes it non-fixture data (U-PII-8)", async () => {
     const { submissionId } = await newSubmission({ ...form, note_to_procurement: "hello" });
     const db = await getDb();

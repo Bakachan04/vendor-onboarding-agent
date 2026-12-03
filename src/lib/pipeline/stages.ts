@@ -1,10 +1,9 @@
 // The process (SPEC.md §2). Each stage is a leased job; Extraction runs as one job per document (each
 // document's OCR is its own job, §11/§12). Audit isn't a job: every stage writes to the audit log as it goes.
-// Checks not built yet report status "stub" with the day they land, and the UI badges them
-// (CLAUDE.md: no mocked stages, no fake progress).
+// Every check reports what it really found (CLAUDE.md: no mocked stages, no fake progress).
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import type { DB } from "@/db/client";
-import { checkResults, documentBlobs, documents, runs, submissions, tasks } from "@/db/schema";
+import { checkResults, documentBlobs, documents, outbox, runs, submissions, tasks } from "@/db/schema";
 import { unaffected } from "@/lib/checks/deps";
 import { loadCheckContext } from "@/lib/checks/context";
 import { X1, X2, X3, X4, X5, X6, X6entity, X7, X8, effectiveRecord } from "@/lib/checks/crossref";
@@ -56,7 +55,6 @@ export interface StageDef {
   run: (ctx: StageContext) => Promise<StageOutcome>;
 }
 
-const stub = (checkId: string, title: string, explanation: string, stubUntil: string): StageCheck => ({ checkId, status: "stub", title, explanation, stubUntil });
 
 type Carry = { changed: Set<string>; prev: Map<string, CheckResult>; previousAttempt: number } | null;
 
@@ -172,7 +170,17 @@ export const STAGES: StageDef[] = [
           evidence: { slot: d.slot, sha256: d.sha256, bytes: d.size, type: d.mime },
         });
       }
-      checks.push(stub("intake.receipt", "Intake receipt email", "The standard receipt, identical for every submission (§6).", "Day 5"));
+      const receiptKey = `${ctx.submissionId}:receipt:${ctx.attempt}`;
+      const [rc] = await ctx.db.select({ status: outbox.status, templateId: outbox.templateId }).from(outbox).where(eq(outbox.idempotencyKey, receiptKey));
+      checks.push({
+        checkId: "intake.receipt",
+        status: rc ? "pass" : "warn",
+        title: "Receipt queued",
+        explanation: rc
+          ? `The standard receipt, identical for every submission, was written to the outbox at intake (${rc.status}).`
+          : "No receipt was found in the outbox for this attempt.",
+        evidence: { idempotencyKey: receiptKey, status: rc?.status ?? null },
+      });
       return { checks };
     },
   },
@@ -327,7 +335,7 @@ export const STAGES: StageDef[] = [
         checks: all,
         corrections,
         autoApprove: cctx.params.auto_approve,
-        isDemoOrg: cctx.orgIsDemo,
+        hasSponsor: !!cctx.invite?.sponsorName,
         submissionType: cctx.submissionType,
         ruleSetVersion: cctx.ruleSetVersion,
         codeSha: process.env.CODE_SHA ?? "dev",
@@ -349,7 +357,7 @@ export const STAGES: StageDef[] = [
         const callWho =
           cctx.submissionType === "bank_change" && contact
             ? `Call ${contact.name} on the number on file${contact.phone ? ` (${contact.phone})` : ""} before changing anything.`
-            : `Reach the invited contact${cctx.invite ? `, ${cctx.invite.contactName},` : ""} through the sponsor${cctx.invite?.sponsorName ? ` (${cctx.invite.sponsorName})` : ""}, or use a public source (company website, MCA).`;
+            : `Reach the invited contact${cctx.invite ? `, ${cctx.invite.contactName},` : ""} ${cctx.invite?.sponsorName ? ` through the sponsor (${cctx.invite.sponsorName})` : " through the channel procurement sourced them from"}, or use a public source (company website, MCA).`;
         const security = decision.tasks.find((t) => t.kind === "security_review");
         if (security) security.payload = { ...security.payload, verify: callWho };
         decision.nextAction = `${callWho} Do not use any phone number or email from this submission.`;
@@ -415,8 +423,26 @@ export const STAGES: StageDef[] = [
     id: "communication",
     label: "Communication",
     budgetMs: 15_000,
-    async run() {
-      return { checks: [stub("comms", "Vendor / internal messages", "Written to the outbox with the decision; sent at-least-once.", "Day 5")] };
+    async run(ctx) {
+      // What the decision wrote to the outbox for this run; the sender delivers each at-least-once.
+      const rows = await ctx.db
+        .select({ to: outbox.to, channel: outbox.channel, templateId: outbox.templateId, status: outbox.status })
+        .from(outbox)
+        .where(and(eq(outbox.submissionId, ctx.submissionId), eq(outbox.runId, ctx.runId)));
+      const byChannel = (c: string) => rows.filter((r) => r.channel === c).length;
+      return {
+        checks: [
+          {
+            checkId: "comms",
+            status: rows.length ? "pass" : "info",
+            title: rows.length ? `${rows.length} message${rows.length === 1 ? "" : "s"} queued` : "No messages for this decision",
+            explanation: rows.length
+              ? `Written to the outbox with the decision and sent at-least-once: ${byChannel("vendor")} to the vendor, ${byChannel("contact_on_file")} to the contact on file, ${byChannel("internal")} to procurement.`
+              : "This outcome sends nothing beyond the receipt (for example, a rejection waits for a person's confirmation).",
+            evidence: { messages: rows.map((r) => ({ template: r.templateId, channel: r.channel, status: r.status })) },
+          },
+        ],
+      };
     },
   },
 ];

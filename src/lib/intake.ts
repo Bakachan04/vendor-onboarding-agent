@@ -39,8 +39,12 @@ export async function currentRuleSet(orgId: string) {
 
 // ---------- Invites ----------
 
-export const inviteInput = z.object({
-  sponsorName: z.string().trim().min(2, "Who needs this vendor?"),
+// An employee normally sponsors a new vendor. Procurement may source one with no individual sponsor (an RFQ
+// winner, a shared need); the reason is still required, and the vendor is never auto-approved (DECISIONS #17).
+export const inviteInput = z
+  .object({
+  noSponsor: z.preprocess((v) => v === true || v === "on" || v === "true", z.boolean()).default(false),
+  sponsorName: z.string().trim().optional(),
   sponsorReason: z.string().trim().min(5, "Say why, in a few words"),
   vendorName: z.string().trim().min(2, "Vendor name is required"),
   contactName: z.string().trim().min(2, "Contact name is required"),
@@ -48,9 +52,13 @@ export const inviteInput = z.object({
   contactPhone: z.string().trim().optional(),
   contactSource: z.enum(["quote", "email_thread", "meeting", "other"]),
   createdBy: z.string().trim().min(1),
-});
+  })
+  .superRefine((v, ctx) => {
+    if (!v.noSponsor && (v.sponsorName ?? "").length < 2) ctx.addIssue({ code: "custom", path: ["sponsorName"], message: "Who needs this vendor? Or tick “No individual sponsor”." });
+  })
+  .transform(({ noSponsor, sponsorName, ...rest }) => ({ ...rest, sponsorName: noSponsor ? null : sponsorName! }));
 
-export async function createInvite(input: z.infer<typeof inviteInput>) {
+export async function createInvite(input: z.output<typeof inviteInput>) {
   const db = await getDb();
   const rs = await currentRuleSet(DEMO_ORG_ID);
   const days = Number((rs.content as Record<string, unknown>).invite_expiry_days ?? 14);
@@ -69,7 +77,7 @@ export async function createInvite(input: z.infer<typeof inviteInput>) {
     orgId: DEMO_ORG_ID,
     actor: input.createdBy,
     action: "invite_created",
-    detail: { inviteId: row.id, vendorName: input.vendorName, sponsor: input.sponsorName, contactSource: input.contactSource },
+    detail: { inviteId: row.id, vendorName: input.vendorName, sponsor: input.sponsorName ?? "none (sourced by procurement)", contactSource: input.contactSource },
   });
   return { invite: row, token };
 }
@@ -129,7 +137,7 @@ export const newVendorForm = z
     msme_registered: z.boolean().default(false),
     udyam_number: z.string().trim().optional().default(""),
     note_to_procurement: z.string().trim().max(2000).optional().default(""),
-    test_data_confirmed: z.literal(true, { error: "Confirm these are test documents" }),
+    test_data_confirmed: z.boolean().optional(),
   })
   .superRefine((v, ctx) => {
     // DECISIONS #3: the account number is typed twice; a mismatch never reaches the pipeline.
@@ -272,7 +280,7 @@ export const bankChangeForm = z
     contact_email: z.email("Enter a valid email"),
     contact_phone: z.string().trim().optional().default(""),
     note_to_procurement: z.string().trim().max(2000).optional().default(""),
-    test_data_confirmed: z.literal(true, { error: "Confirm these are test documents" }),
+    test_data_confirmed: z.boolean().optional(),
   })
   .superRefine((v, ctx) => {
     if (v.account_number.replace(/[\s-]/g, "") !== v.account_number_confirm.replace(/[\s-]/g, ""))

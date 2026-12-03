@@ -1,5 +1,5 @@
 // The outbox sender against a real SMTP server running in-process (SPEC.md §12: fault-injection uses a local
-// SMTP test server). Covers at-least-once delivery, the stable Message-ID, the demo redirect, and give-up.
+// SMTP test server). Covers at-least-once delivery, the stable Message-ID, who gets what (redirect vs direct), and give-up.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import nodemailer from "nodemailer";
@@ -12,7 +12,7 @@ process.env.HMAC_KEY ??= Buffer.alloc(32, 2).toString("base64");
 const { getDb } = await import("@/db/client");
 const { outbox, tasks } = await import("@/db/schema");
 const { enqueue } = await import("./outbox");
-const { sendOne, setMailerForTests, CrashAfterAccept, MAX_EMAIL_ATTEMPTS } = await import("./sender");
+const { sendOne, setMailerForTests, CrashAfterAccept, MAX_EMAIL_ATTEMPTS, routeFor, isProtectedAddress } = await import("./sender");
 
 type Received = { to: string; subject: string; messageId: string };
 const received: Received[] = [];
@@ -65,16 +65,16 @@ async function queue(key: string, to = "accounts@vendor.example") {
 }
 
 describe("outbox sender", () => {
-  it("the demo org never emails the real recipient: everything goes to MAIL_REDIRECT_TO", async () => {
+  it("a sample submission never emails the real recipient: it goes to MAIL_REDIRECT_TO", async () => {
     process.env.MAIL_REDIRECT_TO = "demo-inbox@example.com";
     await queue("k1", "finance@brightprint.in");
     expect(await sendOne(await getDb())).toMatchObject({ sent: expect.any(String) });
     expect(received).toHaveLength(1);
     expect(received[0].to).toBe("demo-inbox@example.com");
-    expect(received[0].subject).toMatch(/^\[demo, to finance@brightprint\.in\]/);
+    expect(received[0].subject).toMatch(/^\[to finance@brightprint\.in\]/);
   });
 
-  it("with no redirect configured, the demo org sends nothing and the message stays queued", async () => {
+  it("with no redirect configured, a sample's message isn't sent and stays queued", async () => {
     delete process.env.MAIL_REDIRECT_TO;
     const row = await queue("k2");
     expect(await sendOne(await getDb())).toBeNull();
@@ -131,5 +131,34 @@ describe("outbox sender", () => {
     // restore the working mailer for any later test
     const transport = nodemailer.createTransport({ host: "127.0.0.1", port, secure: false, ignoreTLS: true });
     setMailerForTests({ async send(m) { const info = await transport.sendMail({ ...m }); return { id: info.messageId }; } });
+  });
+});
+
+describe("who gets a message (DECISIONS #19)", () => {
+  const base = { channel: "vendor", sample: false, protectedTo: false };
+  it("an address a tester typed for their own submission gets the mail itself", () => {
+    process.env.MAIL_REDIRECT_TO = "me@inbox.example";
+    expect(routeFor({ ...base, to: "tester@gmail.com" })).toEqual({ address: "tester@gmail.com", subjectPrefix: "" });
+  });
+  it("samples, internal mail and protected or undeliverable addresses go to the redirect", () => {
+    process.env.MAIL_REDIRECT_TO = "me@inbox.example";
+    expect(routeFor({ ...base, to: "tester@gmail.com", sample: true })?.address).toBe("me@inbox.example");
+    expect(routeFor({ ...base, to: "procurement@company.in", channel: "internal" })?.address).toBe("me@inbox.example");
+    expect(routeFor({ ...base, to: "x@brightprint.in", protectedTo: true })?.subjectPrefix).toBe("[to x@brightprint.in] ");
+    expect(routeFor({ ...base, to: "a@vendor.example" })?.address).toBe("me@inbox.example");
+    expect(routeFor({ ...base, to: "a@example.com" })?.address).toBe("me@inbox.example");
+  });
+  it("a direct address is sent even with no redirect set; a redirected one waits", () => {
+    delete process.env.MAIL_REDIRECT_TO;
+    expect(routeFor({ ...base, to: "tester@gmail.com" })?.address).toBe("tester@gmail.com");
+    expect(routeFor({ ...base, to: "tester@gmail.com", sample: true })).toBeNull();
+    process.env.MAIL_REDIRECT_TO = "demo-inbox@example.com";
+  });
+  it("sample and seeded vendor addresses are protected by domain; free-mail domains only by exact address", () => {
+    expect(isProtectedAddress("finance@brightprint.in")).toBe(true);
+    expect(isProtectedAddress("someone.else@brightprint.in")).toBe(true); // same company domain
+    expect(isProtectedAddress("priya.menon@acmepack.in", ["acmepack.in"])).toBe(true);
+    expect(isProtectedAddress("tester@gmail.com", ["vendor@gmail.com"])).toBe(false);
+    expect(isProtectedAddress("vendor@gmail.com", ["vendor@gmail.com"])).toBe(true);
   });
 });

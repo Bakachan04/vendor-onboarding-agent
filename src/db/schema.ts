@@ -59,7 +59,8 @@ export const invites = pgTable(
     id: id(),
     orgId: orgId(),
     tokenHash: text("token_hash").notNull(),
-    sponsorName: text("sponsor_name").notNull(),
+    // Null when procurement sourced the vendor with no individual sponsor (the approval then needs a person's sign-off).
+    sponsorName: text("sponsor_name"),
     sponsorReason: text("sponsor_reason").notNull(),
     createdBy: text("created_by").notNull(),
     vendorName: text("vendor_name").notNull(),

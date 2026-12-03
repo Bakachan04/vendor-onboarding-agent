@@ -136,8 +136,10 @@ export function FileSlot({
 export function OnboardForm({
   token,
   defaults,
+  staff = false,
 }: {
   token: string;
+  staff?: boolean;
   defaults: { legal_name: string; contact_name: string; contact_email: string; contact_phone: string };
 }) {
   const [files, setFiles] = useState<Partial<Record<Slot, File>>>({});
@@ -236,13 +238,14 @@ export function OnboardForm({
             will email you if we need anything else.
           </AlertDescription>
         </Alert>
-        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">Demo only:</span> the procurement team&apos;s live view of this run is at{" "}
-          <a className="font-medium text-primary underline" href={`/runs/${done.runId}`}>
-            /runs/{done.runId.slice(0, 8)}…
-          </a>{" "}
-          (passcode needed on the deployed app). A real supplier never sees this link.
-        </p>
+        {staff && (
+          <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">You&apos;re signed in to the procurement console.</span>{" "}
+            <a className="font-medium text-primary underline" href={`/runs/${done.runId}`}>
+              Watch this run live
+            </a>
+          </p>
+        )}
       </div>
     );
   }
@@ -471,14 +474,6 @@ export function OnboardForm({
         <Textarea id="note_to_procurement" name="note_to_procurement" rows={3} maxLength={2000} />
       </Field>
 
-      <Field orientation="horizontal" data-invalid={inv("test_data_confirmed")}>
-        <Checkbox id="test_data_confirmed" name="test_data_confirmed" aria-invalid={inv("test_data_confirmed")} />
-        <FieldContent>
-          <FieldLabel htmlFor="test_data_confirmed">These are test documents, not real ones</FieldLabel>
-          <FieldDescription>This is a demo. Don&apos;t upload anyone&apos;s real documents.</FieldDescription>
-          <FieldError>{err("test_data_confirmed")}</FieldError>
-        </FieldContent>
-      </Field>
 
       {formError && (
         <Alert variant="destructive">

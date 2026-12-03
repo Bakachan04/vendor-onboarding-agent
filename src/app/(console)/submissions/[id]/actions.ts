@@ -6,8 +6,8 @@ import { closeVerificationTask, ReviewError, reviewSubmission, type ReviewAction
 
 export type ActionState = { ok: true; message: string } | { ok: false; error: string } | null;
 
-// No login in this build: a labelled demo reviewer stands in for SSO (SPEC.md §4 "Change process").
-const ACTOR = "demo:reviewer";
+// One shared procurement reviewer identity until SSO is connected (SPEC.md §4 "Change process").
+const ACTOR = "procurement:reviewer";
 
 export async function reviewAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const submissionId = String(fd.get("submissionId") ?? "");

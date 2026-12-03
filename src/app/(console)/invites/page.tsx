@@ -72,7 +72,7 @@ export default async function InvitesPage() {
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="max-w-48 truncate text-muted-foreground">{r.sponsorName}</TableCell>
+                    <TableCell className="max-w-48 truncate text-muted-foreground">{r.sponsorName ?? <span className="italic">None — sourced by procurement</span>}</TableCell>
                     <TableCell>
                       <InviteState usedAt={r.usedAt} expired={r.expired} />
                     </TableCell>

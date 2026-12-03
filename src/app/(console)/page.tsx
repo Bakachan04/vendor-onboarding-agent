@@ -75,7 +75,6 @@ export default async function SubmissionsPage() {
               <dd className="tabular text-lg font-semibold">{d.perOnboarding.aiCalls.toFixed(2)}</dd>
             </div>
           </dl>
-          <p className="text-[11px] text-muted-foreground">Integrity-scan time per document arrives with the scan (Day 6) and will be its own figure, never folded into Text.</p>
         </section>
 
         <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-sm">
@@ -85,7 +84,7 @@ export default async function SubmissionsPage() {
             <span>
               <span className="font-medium">{a.autoApprove === "on" ? "On" : "Shadow"}</span>
               <span className="text-muted-foreground">
-                {a.autoApprove === "on" ? " — demo org, not earned via shadow mode (needs 200 signed-off decisions with no false approval)" : " — every outcome waits for a person's sign-off"}
+                {a.autoApprove === "on" ? " — a clean submission is approved by the rules; one with no individual sponsor still waits for a person" : " — every outcome waits for a person's sign-off"}
               </span>
             </span>
           </div>

@@ -4,13 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-// Only screens that exist are linked (the rules editor is a should-have that isn't built).
 const LINKS = [
   { href: "/", label: "Submissions" },
   { href: "/tasks", label: "Tasks" },
   { href: "/invites", label: "Invites" },
   { href: "/vendors", label: "Vendors" },
-  { href: "/assumptions", label: "Assumptions" },
 ];
 
 export function ConsoleNav() {

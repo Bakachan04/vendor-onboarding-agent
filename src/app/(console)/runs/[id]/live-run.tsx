@@ -213,9 +213,6 @@ function CheckRow({ c, docId }: { c: Check; docId?: string | null }) {
         {c.class && (c.status === "fail" || c.status === "warn") && (
           <span className={cn("shrink-0 rounded px-1.5 text-[10.5px] font-semibold leading-5 tracking-wide", CLASS_UI[c.class])}>{c.class}</span>
         )}
-        {c.status === "stub" && (
-          <span className="shrink-0 rounded-full border border-dashed border-muted-foreground/40 px-2 text-[11px] leading-5 text-muted-foreground">Stub · {c.stubUntil}</span>
-        )}
         {c.checkId.startsWith("E.") && c.evidence?.cached ? (
           <span title="This exact file (same SHA-256) was read before; nothing was re-read" className="shrink-0 rounded border px-1.5 font-mono text-[10.5px] leading-5 text-muted-foreground">
             cached
@@ -373,7 +370,7 @@ function DecisionCard({ decision, finished }: { decision: Decision | null; finis
 
       {decision.notChecked && decision.notChecked.length > 0 && (
         <p className="rounded-md border border-dashed px-3 py-2 text-[11px] text-muted-foreground">
-          Not checked yet: {decision.notChecked.map((n) => `${n.title} (${n.stubUntil})`).join(", ")}.
+          Not checked: {decision.notChecked.map((n) => n.title).join(", ")}.
         </p>
       )}
 
@@ -397,7 +394,7 @@ function Messages({ messages }: { messages: Message[] }) {
       <h2 className="mb-1 flex items-center gap-2 text-xs font-medium text-muted-foreground">
         <MailIcon aria-hidden className="size-3.5" /> Messages · {messages.length}
       </h2>
-      <p className="mb-3 text-[11px] text-muted-foreground">Written to the outbox with the state they report. Sending arrives on Day 5; nothing has been emailed yet.</p>
+      <p className="mb-3 text-[11px] text-muted-foreground">Written to the outbox with the decision and sent at-least-once. Expand one to read it.</p>
       <ul className="flex flex-col gap-2">
         {messages.map((m) => (
           <li key={m.id}>

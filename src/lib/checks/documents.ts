@@ -1,4 +1,4 @@
-// Stage 2 — document checks D1–D4 (SPEC.md §4). D5/D6 (integrity scan) are Day 6.
+// Stage 2 — document checks D1–D6 (SPEC.md §4).
 import { DOC_TYPE_LABEL, SLOT_ACCEPTS } from "@/lib/extract/classify";
 import { REQUIRED_FIELDS } from "@/lib/extract/fields";
 import { SLOTS } from "@/lib/uploads";
@@ -39,7 +39,7 @@ export function D2(d: DocView): CheckResult {
       ...base,
       status: "fail",
       class: "FIXABLE",
-      explanation: `Rule: classification is keyword scoring on the document's own text; the best score must reach the threshold. No document type did (best score ${r.classification.score}). The AI classifier is only for fixture files and arrives on Day 4.`,
+      explanation: `Rule: classification is keyword scoring on the document's own text; the best score must reach the threshold. No document type did (best score ${r.classification.score}). A person classifies it.`,
       evidence: ev,
       ask: `We couldn't recognise the file uploaded as your ${inSentence(slotLabel(d.slot))}. Please upload a clear copy of that document.`,
     };
@@ -86,7 +86,7 @@ export function D3(d: DocView, ctx: CheckContext): CheckResult {
     ...base,
     status: "warn",
     class: "UNREADABLE",
-    explanation: `Rule: when nothing can read a field, a person enters it from the document; the vendor isn't blamed. Missing: ${missing.join(", ")} (${missing.map((f) => r.fields[f]?.note).filter(Boolean).join("; ")}). The AI rung is fixtures-only and arrives on Day 4.`,
+    explanation: `Rule: when nothing can read a field, a person enters it from the document; the vendor isn't blamed. Missing: ${missing.join(", ")} (${missing.map((f) => r.fields[f]?.note).filter(Boolean).join("; ")}).`,
     evidence: ev,
     tasks: missing.map((f) => ({ kind: "data_entry" as const, title: `Enter ${f.replaceAll("_", " ")} from the ${inSentence(slotLabel(d.slot))}`, payload: { documentId: d.id, slot: d.slot, field: f } })),
   };

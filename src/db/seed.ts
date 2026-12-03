@@ -108,7 +108,7 @@ async function seedVendorMaster(db: DB) {
 }
 
 export async function seed(db: DB) {
-  await db.insert(orgs).values({ id: DEMO_ORG_ID, name: "Demo Co. (procurement)", isDemo: true }).onConflictDoNothing();
+  await db.insert(orgs).values({ id: DEMO_ORG_ID, name: "Procurement", isDemo: true }).onConflictDoNothing();
   await seedRuleSets(db);
   await seedVendorMaster(db);
 }

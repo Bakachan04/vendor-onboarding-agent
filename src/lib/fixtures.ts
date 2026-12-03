@@ -21,7 +21,7 @@ export type FixtureDef = {
 export const FIXTURES = index as FixtureDef[];
 const HASHES = manifest.files as Record<string, string>;
 
-/** The SHA-256 allowlist (the AI hash gate reads this too, Day 4). */
+/** The SHA-256 allowlist (the AI hash gate reads this too). */
 export const isManifestHash = (sha: string) => Object.values(HASHES).includes(sha);
 
 const canon = (o: Record<string, unknown>) =>

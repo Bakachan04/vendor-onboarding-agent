@@ -1,5 +1,4 @@
 import { KeyRoundIcon } from "lucide-react";
-import { DemoBanner } from "@/components/demo-banner";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -12,7 +11,6 @@ export default async function UnlockPage(props: PageProps<"/unlock">) {
   const error = sp.error === "1";
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <DemoBanner />
       <main className="grid flex-1 place-items-center px-6">
         <form method="post" action="/api/unlock" className="flex w-full max-w-sm flex-col gap-5 rounded-xl border bg-card p-6 shadow-sm">
           <div className="flex items-center gap-3">
@@ -20,8 +18,8 @@ export default async function UnlockPage(props: PageProps<"/unlock">) {
               <KeyRoundIcon aria-hidden className="size-4" />
             </span>
             <div>
-              <h1 className="font-semibold">Vendor Onboarding demo</h1>
-              <p className="text-sm text-muted-foreground">Enter the passcode you were given.</p>
+              <h1 className="font-semibold">Vendor Onboarding</h1>
+              <p className="text-sm text-muted-foreground">Enter your access passcode.</p>
             </div>
           </div>
           <input type="hidden" name="next" value={next} />

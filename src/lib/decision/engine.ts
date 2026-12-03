@@ -1,6 +1,7 @@
 // The decision engine (SPEC.md §5): a pure function over check results. Same inputs, same outcome.
 // Order: IDENTITY → Rejected; RISK → security review; UNREADABLE/UNCONFIRMED → internal review;
-// FIXABLE → awaiting vendor; else Approved (or awaiting sign-off in shadow mode).
+// FIXABLE → awaiting vendor; else Approved (or awaiting sign-off in shadow mode, or when no employee sponsored
+// the vendor: the missing vouch is replaced by a person's sign-off, never skipped).
 // Summaries are templates over the results: no AI call, nothing invented.
 import type { CheckResult, Correction, TaskSpec } from "@/lib/checks/types";
 import { STATUS } from "@/lib/status";
@@ -9,7 +10,8 @@ export type DecisionInput = {
   checks: CheckResult[];
   corrections: Correction[];
   autoApprove: "shadow" | "on";
-  isDemoOrg: boolean;
+  /** False when procurement sourced the vendor with no individual sponsor: never auto-approved. */
+  hasSponsor: boolean;
   submissionType: "new" | "bank_change";
   ruleSetVersion: number;
   codeSha: string;
@@ -101,7 +103,7 @@ export function decide(input: DecisionInput): Decision {
       ...base,
       status: STATUS.pendingVendor,
       summary: `We need ${fixable.length === 1 ? "one thing" : `${fixable.length} things`} from the vendor: ${fixable.map((c) => c.title.toLowerCase()).join("; ")}.`,
-      nextAction: "The vendor gets one email listing each item, with a resubmit link (sending arrives on Day 5).",
+      nextAction: "The vendor gets one email listing each item, with a one-time resubmit link.",
       reasons: fixable.map(reasonOf),
       // Typed values first (quickest to fix), then documents to upload — the order of the F5 email in SPEC.md §8.
       asks: fixable
@@ -111,9 +113,16 @@ export function decide(input: DecisionInput): Decision {
       tasks: [],
     };
 
-  const shadow = input.autoApprove === "shadow";
+  const noSponsor = input.submissionType === "new" && !input.hasSponsor;
+  const shadow = input.autoApprove === "shadow" || noSponsor;
   const tasks: Decision["tasks"] = [];
-  if (shadow) tasks.push({ kind: "signoff", title: "Sign off the approval", payload: { outcome: "approved" }, sourceCheckIds: [] });
+  if (shadow)
+    tasks.push({
+      kind: "signoff",
+      title: noSponsor ? "Sign off the approval (no individual sponsor)" : "Sign off the approval",
+      payload: { outcome: "approved", ...(noSponsor ? { reason: "No employee sponsored this vendor, so a person approves it instead of the rules alone." } : {}) },
+      sourceCheckIds: [],
+    });
   if (input.submissionType === "new")
     tasks.push({
       kind: "bank_verification",
@@ -122,7 +131,8 @@ export function decide(input: DecisionInput): Decision {
       sourceCheckIds: ["X8"],
     });
   const badges = ["Not bank-verified"];
-  if (!shadow && input.isDemoOrg) badges.push("Auto-approval on — demo org, not earned via shadow mode");
+  if (noSponsor) badges.push("No individual sponsor");
+  else if (!shadow) badges.push("Auto-approved");
   const correctionText = input.corrections.length ? ` Record corrected from the documents: ${input.corrections.map((c) => `${c.field.replaceAll("_", " ")} → ${c.to}`).join("; ")}.` : "";
   const noteText = notes.length ? ` ${notes.length} note${notes.length > 1 ? "s" : ""} for the reviewer.` : "";
   return {
@@ -131,7 +141,9 @@ export function decide(input: DecisionInput): Decision {
     status: shadow ? STATUS.awaitingSignoff : STATUS.approved,
     summary: `Every check that ran passed.${correctionText}${noteText}`,
     nextAction: shadow
-      ? "A person signs off before anything goes to the vendor (shadow mode)."
+      ? noSponsor
+        ? "No employee sponsored this vendor, so a person signs off before anything goes to the vendor."
+        : "A person signs off before anything goes to the vendor (shadow mode)."
       : "Verify the bank details by a call-back before the first payment (bank details aren't bank-verified).",
     reasons: [],
     tasks,

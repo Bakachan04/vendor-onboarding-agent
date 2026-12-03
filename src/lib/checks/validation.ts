@@ -37,7 +37,7 @@ export function V2(ctx: CheckContext): CheckResult {
     class: ok ? null : "FIXABLE",
     title: t,
     explanation: ok
-      ? "Rule: the 15th character is a checksum of the first 14. It matches. (A valid checksum proves the string is well-formed, not that the registration exists — Assumption 8.)"
+      ? "Rule: the 15th character is a checksum of the first 14. It matches. (A valid checksum proves the string is well-formed, not that the registration exists)."
       : "Rule: the 15th character is a checksum of the first 14. It doesn't match, which almost always means a typo; checks that compare this GSTIN are skipped, not failed.",
     evidence: { typed: ctx.form.gstin },
     ask: ok ? undefined : `The GSTIN you entered (${ctx.form.gstin}) fails its built-in check digit, so it's probably mistyped. Please re-check it against your GST certificate.`,

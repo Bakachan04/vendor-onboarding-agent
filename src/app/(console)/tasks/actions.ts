@@ -7,8 +7,8 @@ import { resolveValueTask, TaskError } from "@/lib/tasks";
 
 export type ResolveState = { ok: true; runId: string | null; remaining: number } | { ok: false; error: string } | null;
 
-// This build has no login: a labelled demo reviewer stands in for SSO (SPEC.md §4 "Change process").
-const ACTOR = "demo:reviewer";
+// One shared procurement reviewer identity until SSO is connected (SPEC.md §4 "Change process").
+const ACTOR = "procurement:reviewer";
 
 export async function resolveTaskAction(_prev: ResolveState, fd: FormData): Promise<ResolveState> {
   let r: Awaited<ReturnType<typeof resolveValueTask>>;

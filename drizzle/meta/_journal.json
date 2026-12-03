@@ -29,6 +29,13 @@
       "when": 1796119913007,
       "tag": "0003_vendor_source",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796285549592,
+      "tag": "0004_invite_optional_sponsor",
+      "breakpoints": true
     }
   ]
 }

@@ -40,7 +40,7 @@ function AskNote({ text }: { text?: string }) {
   );
 }
 
-export function ResubmitForm({ token, open }: { token: string; open: Resubmission }) {
+export function ResubmitForm({ token, open, staff = false }: { token: string; open: Resubmission; staff?: boolean }) {
   const [files, setFiles] = useState<Partial<Record<string, File>>>({});
   const [resized, setResized] = useState<Partial<Record<string, Resized>>>({});
   const [busy, setBusy] = useState<Partial<Record<string, boolean>>>({});
@@ -94,13 +94,14 @@ export function ResubmitForm({ token, open }: { token: string; open: Resubmissio
           <AlertTitle>Thanks — we&apos;ve received your update</AlertTitle>
           <AlertDescription>We check it the same way as before and will be in touch. You don&apos;t need to send anything else.</AlertDescription>
         </Alert>
-        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">Demo only:</span> procurement&apos;s live view of attempt {done.attempt} is at{" "}
-          <a className="font-medium text-primary underline" href={`/runs/${done.runId}`}>
-            /runs/{done.runId.slice(0, 8)}…
-          </a>{" "}
-          (passcode needed). A real supplier never sees this link.
-        </p>
+        {staff && (
+          <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">You&apos;re signed in to the procurement console.</span>{" "}
+            <a className="font-medium text-primary underline" href={`/runs/${done.runId}`}>
+              Watch attempt {done.attempt} live
+            </a>
+          </p>
+        )}
       </div>
     );
 

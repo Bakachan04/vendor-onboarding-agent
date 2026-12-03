@@ -58,7 +58,7 @@ export async function loadCheckContext(db: DB, runId: string, now = new Date()):
     ifscUnreachable: unreachable,
     params: readParams(rs.content),
     ruleSetVersion: rs.version,
-    invite: invite ? { contactEmail: invite.contactEmail, contactName: invite.contactName, sponsorName: invite.sponsorName } : null,
+    invite: invite ? { contactEmail: invite.contactEmail, contactName: invite.contactName, sponsorName: invite.sponsorName ?? undefined } : null,
     vendor: master.find((v) => v.id === sub.vendorId) ?? null,
     master,
     accountHmacs,

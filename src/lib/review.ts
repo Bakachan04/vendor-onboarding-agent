@@ -80,7 +80,9 @@ export async function reviewSubmission(args: {
         if (sub.type === "new")
           await enqueue(tx, { orgId: sub.orgId, submissionId: sub.id, key: key("approval"), to: form.contact_email, channel: "vendor", ...approval({ name: form.contact_name, vendor, submissionId: sub.id, corrections: decision.corrections ?? [] }) });
         await enqueue(tx, { orgId: sub.orgId, submissionId: sub.id, key: key("procurement_approved"), to: PROCUREMENT_CONTACT, channel: "internal", ...procurementApproved({ vendor, submissionId: sub.id, notes: [`Approved by ${args.actor}: ${note}`], autoApproved: false }) });
-        await tx.insert(tasks).values({ orgId: sub.orgId, submissionId: sub.id, kind: "bank_verification", payload: { title: "Verify bank details before the first payment", firstLine: "Do not use any phone number or email from this submission." }, sourceCheckIds: ["X8"] });
+        // The decision already opened one when it ended "awaiting sign-off"; don't open a second.
+        if (!openTasks.some((t) => t.kind === "bank_verification"))
+          await tx.insert(tasks).values({ orgId: sub.orgId, submissionId: sub.id, kind: "bank_verification", payload: { title: "Verify bank details before the first payment", firstLine: "Do not use any phone number or email from this submission." }, sourceCheckIds: ["X8"] });
         if (sub.type === "new") {
           const stored = sub.form as unknown as TypedForm & { bank: { account_number_enc: string; account_last4: string } };
           await addApprovedVendor(tx, {
@@ -104,7 +106,7 @@ export async function reviewSubmission(args: {
           channel: "vendor",
           templateId: "request_info",
           subject: `A question about your submission (ref ${reference(sub.id)})`,
-          body: `Hello ${form.contact_name},\n\n${note}\n\nPlease reply to the person you work with at Demo Co.\n\nProcurement team, Demo Co.`,
+          body: `Hello ${form.contact_name},\n\n${note}\n\nPlease reply to the person you work with in our procurement team.\n\nProcurement team`,
         });
       // A person's decision closes the open review tasks it answers.
       const close = openTasks.filter((t) => ["security_review", "signoff", "data_entry", "confirm_value"].includes(t.kind));
@@ -115,7 +117,8 @@ export async function reviewSubmission(args: {
             status: "resolved",
             resolvedBy: args.actor,
             resolvedAt: now,
-            resolutionReason: args.action === "approve" ? "false_alarm_rule_too_strict" : "real_problem",
+            // Signing off a clean run is agreement, not a false alarm (it would skew the per-check false-alarm rate).
+            resolutionReason: t.kind === "signoff" && args.action === "approve" ? "agree" : args.action === "approve" ? "false_alarm_rule_too_strict" : "real_problem",
             signoffOutcome: t.kind === "signoff" ? status : null,
             verificationSource: t.kind === "security_review" ? (args.verificationSource ?? null) : null,
             verificationDetail: t.kind === "security_review" ? (args.verificationDetail ?? null) : null,

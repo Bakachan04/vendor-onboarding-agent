@@ -12,3 +12,12 @@ export function passcodeConfigured() {
 export function sessionValue(): string {
   return createHmac("sha256", process.env.DEMO_PASSCODE ?? "").update("vo-demo-session-v1").digest("base64url");
 }
+
+/** True when this request carries a valid console session: procurement staff, not the vendor. */
+export async function isStaffRequest(): Promise<boolean> {
+  const { cookies } = await import("next/headers");
+  const { safeEqual } = await import("@/lib/crypto");
+  if (!passcodeConfigured()) return !process.env.VERCEL;
+  const c = (await cookies()).get(PASS_COOKIE)?.value ?? "";
+  return !!c && safeEqual(c, sessionValue());
+}

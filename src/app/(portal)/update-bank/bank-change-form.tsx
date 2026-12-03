@@ -4,8 +4,7 @@ import { useState } from "react";
 import { CircleCheckIcon, EyeIcon, EyeOffIcon, SendIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,6 +15,7 @@ const MAX_FILE = 4_000_000;
 type Errors = Record<string, string>;
 
 export function BankChangeForm() {
+  const staff = true; // /update-bank sits behind the console passcode
   const [file, setFileState] = useState<File | undefined>();
   const [resized, setResized] = useState<Resized | undefined>();
   const [busy, setBusy] = useState(false);
@@ -84,13 +84,14 @@ export function BankChangeForm() {
             Until then, payments continue to the account we already have on file.
           </AlertDescription>
         </Alert>
-        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">Demo only:</span> procurement&apos;s live view of this request is at{" "}
-          <a className="font-medium text-primary underline" href={`/runs/${done.runId}`}>
-            /runs/{done.runId.slice(0, 8)}…
-          </a>
-          . A real requester never sees this link.
-        </p>
+        {staff && (
+          <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">You&apos;re signed in to the procurement console.</span>{" "}
+            <a className="font-medium text-primary underline" href={`/runs/${done.runId}`}>
+              Watch this request live
+            </a>
+          </p>
+        )}
       </div>
     );
 
@@ -202,14 +203,6 @@ export function BankChangeForm() {
         </Field>
       </FieldSet>
 
-      <Field orientation="horizontal" data-invalid={inv("test_data_confirmed")}>
-        <Checkbox id="test_data_confirmed" name="test_data_confirmed" aria-invalid={inv("test_data_confirmed")} />
-        <FieldContent>
-          <FieldLabel htmlFor="test_data_confirmed">These are test documents, not real ones</FieldLabel>
-          <FieldDescription>This is a demo. Don&apos;t upload anyone&apos;s real documents.</FieldDescription>
-          <FieldError>{err("test_data_confirmed")}</FieldError>
-        </FieldContent>
-      </Field>
 
       {formError && (
         <Alert variant="destructive">

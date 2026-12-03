@@ -154,7 +154,7 @@ export default async function SubmissionPage(props: PageProps<"/submissions/[id]
                       <span className="rounded bg-muted px-1.5 text-xs">{CHANNEL[m.channel]}</span>
                       <span className="font-medium">{m.subject}</span>
                       <span className="ml-auto text-xs text-muted-foreground">
-                        {m.status === "sent" ? `Sent ${m.sentAt ? when.format(m.sentAt) : ""}${m.deliveredTo && m.deliveredTo !== m.to ? ` to ${m.deliveredTo} (demo redirect)` : ""}` : m.status === "failed" ? `Failed after ${m.attempts} attempts` : "Queued"}
+                        {m.status === "sent" ? `Sent ${m.sentAt ? when.format(m.sentAt) : ""}${m.deliveredTo && m.deliveredTo !== m.to ? ` to ${m.deliveredTo} (redirected)` : ""}` : m.status === "failed" ? `Failed after ${m.attempts} attempts` : "Queued"}
                       </span>
                     </summary>
                     <p className="mt-1 text-xs text-muted-foreground">To {m.to}</p>

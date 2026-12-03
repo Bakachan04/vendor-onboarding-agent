@@ -3,7 +3,7 @@ import { BankChangeForm } from "./bank-change-form";
 export const metadata = { title: "Update bank details" };
 
 // SPEC.md §3 B: existing suppliers ask to change where they're paid. Open (no invite) so a fraudulent request is
-// captured and checked rather than arriving as a loose email; on this demo it sits behind the passcode (§11).
+// captured and checked rather than arriving as a loose email; it sits behind the console passcode (§11).
 export default function UpdateBankPage() {
   return (
     <div className="flex flex-col gap-8">

@@ -19,7 +19,7 @@ async function origin() {
 
 export async function createInviteAction(_prev: InviteState, fd: FormData): Promise<InviteState> {
   const values = Object.fromEntries([...fd.entries()].map(([k, v]) => [k, String(v)]));
-  const parsed = inviteInput.safeParse({ ...values, createdBy: "demo:procurement" });
+  const parsed = inviteInput.safeParse({ ...values, createdBy: "procurement" });
   if (!parsed.success) {
     const errors: Record<string, string> = {};
     for (const i of parsed.error.issues) errors[String(i.path[0])] ??= i.message;

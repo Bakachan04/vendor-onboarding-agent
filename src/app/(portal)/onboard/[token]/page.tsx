@@ -1,3 +1,4 @@
+import { isStaffRequest } from "@/lib/passcode";
 import { connection } from "next/server";
 import { LockKeyholeIcon } from "lucide-react";
 import { findOpenInvite } from "@/lib/intake";
@@ -28,12 +29,13 @@ export default async function OnboardPage(props: PageProps<"/onboard/[token]">) 
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Set up {invite.vendorName} as a supplier</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {invite.sponsorName.split(" (")[0]} invited you. It takes about 10 minutes. Have your GST certificate, PAN card and a cancelled cheque
+          {invite.sponsorName ? `${invite.sponsorName.split(" (")[0]} invited you.` : "Our procurement team invited you."} It takes about 10 minutes. Have your GST certificate, PAN card and a cancelled cheque
           or bank letter ready, as PDF, JPG or PNG.
         </p>
       </div>
       <OnboardForm
         token={token}
+        staff={await isStaffRequest()}
         defaults={{ legal_name: invite.vendorName, contact_name: invite.contactName, contact_email: invite.contactEmail, contact_phone: invite.contactPhone ?? "" }}
       />
     </div>

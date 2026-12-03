@@ -1,3 +1,4 @@
+import { isStaffRequest } from "@/lib/passcode";
 import { connection } from "next/server";
 import { LockKeyholeIcon } from "lucide-react";
 import { findResubmission } from "@/lib/resubmit";
@@ -27,7 +28,7 @@ export default async function ResubmitPage(props: PageProps<"/resubmit/[token]">
           only for what&apos;s missing.
         </p>
       </div>
-      <ResubmitForm token={token} open={open} />
+      <ResubmitForm token={token} open={open} staff={await isStaffRequest()} />
     </div>
   );
 }

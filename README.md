@@ -1,7 +1,7 @@
 # Vendor Onboarding Agent — user guide
 
 **Live app:** https://vendor-onboarding-agent-kappa.vercel.app
-**Access:** the app asks for a demo passcode on first visit. It's shared separately, alongside this guide.
+**Access:** the app asks for a passcode on first visit. It's shared separately, alongside this guide.
 
 ## What it does
 
@@ -17,7 +17,7 @@ Anything that isn't approved gets the right next step:
 
 You can watch every stage run, live, and open the evidence behind each check.
 
-> **Demo data only.** Every sample document is fictional and watermarked "SAMPLE — TEST DATA". Please don't upload anyone's real documents.
+> Every sample document is fictional and watermarked "SAMPLE — TEST DATA".
 
 ---
 
@@ -32,7 +32,6 @@ You can watch every stage run, live, and open the evidence behind each check.
    | **Tasks** | What has been handed to a person |
    | **Invites** | Invite a new vendor |
    | **Vendors** | The existing vendor list the checks compare against |
-   | **Assumptions** | What this build assumes |
 
 ---
 
@@ -56,7 +55,7 @@ A sample isn't a shortcut. It creates a real invite and submits through the same
 | **F8b** Bright Print copy | A hidden second GSTIN placed before the real one | Security review; the visible GSTIN is still the one read |
 | **F9** Kestrel Office Supplies | Account number typed twice, but the bank's letter shows two digits swapped | Security review |
 
-Some samples overlap on purpose. Once F1 is approved, Bright Print is in the vendor list, so the F8 and F8b copies are also flagged as possible duplicates. That's correct behaviour. To start clean, use **Reset demo data** (§8).
+Some samples overlap on purpose. Once F1 is approved, Bright Print is in the vendor list, so the F8 and F8b copies are also flagged as possible duplicates. That's correct behaviour. To start clean, use **Reset all data** (§8).
 
 ---
 
@@ -93,7 +92,6 @@ The run page shows the process top to bottom: Intake, Document check, Extraction
 
 **Other links**
 - **Submission, emails & audit trail** opens the full record (§6).
-- **Stub** or **Not checked yet** labels mark anything not covered by this build. Nothing pretends to have been checked.
 
 ---
 
@@ -101,7 +99,7 @@ The run page shows the process top to bottom: Intake, Document check, Extraction
 
 1. Run **F5**. It ends **Pending — awaiting vendor**.
 2. The vendor email lists exactly what's needed and includes a **one-time link**.
-   - In this demo, every email is redirected to a single demo inbox, with the intended recipient in the subject line. The fixture addresses may belong to real companies, so they're never emailed.
+   - Sample emails go to a single review inbox, with the intended recipient in the subject line. The sample addresses may belong to real companies, so they're never emailed.
    - If you don't have access to that inbox, open the submission page instead. The **Messages** section shows the full email, including the link.
 3. Open the link. The page asks **only** for what was missing:
    - set the GSTIN to `33AAQFG3398B1ZC`;
@@ -117,7 +115,8 @@ The run page shows the process top to bottom: Intake, Document check, Extraction
 ## 5. Try it with your own input
 
 ### A new vendor
-1. Go to **Invites**. Click **Fill demo values** (or type your own), then **Create invite**.
+1. Go to **Invites**, fill in who needs the vendor and the vendor's contact, then **Create invite**.
+   - No employee wants to sponsor the vendor? Tick **No individual sponsor (sourced by procurement)** and give the reason. That vendor is never approved automatically: even if every check passes, it ends **Approved — awaiting sign-off** and a person approves it from the submission page.
 2. Click **Open as the vendor**. This opens the same page a vendor would get by email.
 3. Fill in the form and upload test documents (PDF, JPG or PNG). Large phone photos are shrunk in the browser automatically. Values that pass validation:
 
@@ -128,9 +127,11 @@ The run page shows the process top to bottom: Intake, Document check, Extraction
    | IFSC | `HDFC0004277` (a real branch code; the bank and branch are looked up) |
    | Account number | any 9–18 digits, typed twice |
 
-4. Tick "These are test documents", then submit. The confirmation page links to procurement's live view of your run.
+4. Submit. Because you're signed in to the console, the confirmation page links to the live run (a vendor never sees that link).
 
 Documents the app can't read aren't rejected. They go to a person on the **Tasks** page.
+
+**Emails for your own invites go to the address you typed.** Use your own email as the vendor contact and you'll receive the receipt, any "we need a few things" email with its resubmit link, and the approval. Only the sample vendors' emails, procurement's internal alerts, and addresses that can't receive mail (like `@example.com`) go to the review inbox instead.
 
 ### A bank-detail change
 Open `/update-bank` (e.g. https://vendor-onboarding-agent-kappa.vercel.app/update-bank).
@@ -171,7 +172,7 @@ Reviewer actions on that page:
 
 ## 8. Good to know
 
-- **Reset demo data** (on the sample card) deletes every submission, message, task and invite, and restores the original vendor list. Use it to start a clean walkthrough.
+- **Reset all data** (on the sample card) deletes every submission, message, task and invite, and restores the original vendor list. Use it to start a clean walkthrough.
 - **Your own test submissions are deleted after 24 hours**, by design. Samples are kept.
 - **Approval doesn't release money.** An approved vendor joins the vendor list marked **Not bank-verified**, with payments blocked until a call-back verification.
 - **The AI only ever sees the app's own sample files.** Every other upload is read by the PDF text layer or local OCR, or by a person.

@@ -1,0 +1,1 @@
+ALTER TABLE "invites" ALTER COLUMN "sponsor_name" DROP NOT NULL;

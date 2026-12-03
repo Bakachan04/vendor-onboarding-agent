@@ -80,7 +80,7 @@ function run(c: CheckContext) {
   const first = [X1(c), X2(c), X3(c)];
   const { corrections } = effectiveRecord(c, [...first, X5(c)]);
   const checks: CheckResult[] = [...first, X5(c), X6(c), X8(c)];
-  const d = decide({ checks, corrections, autoApprove: "on", isDemoOrg: true, submissionType: "new", ruleSetVersion: 2, codeSha: "test" });
+  const d = decide({ checks, corrections, autoApprove: "on", hasSponsor: true, submissionType: "new", ruleSetVersion: 2, codeSha: "test" });
   return { checks: Object.fromEntries(checks.map((x) => [x.checkId, x])), d, corrections };
 }
 

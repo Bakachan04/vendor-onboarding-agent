@@ -364,7 +364,7 @@ export function X8(ctx: CheckContext): CheckResult {
     status: "warn",
     class: "UNCONFIRMED",
     title: t,
-    explanation: `The ${methodLabel(acct)} read of the proof disagrees with the typed ${!acctSame ? "account number" : "IFSC"}. The AI rung (fixtures only) arrives on Day 4; a person looks at the image beside the typed value. Nothing is overwritten.`,
+    explanation: `The ${methodLabel(acct)} read of the proof disagrees with the typed ${!acctSame ? "account number" : "IFSC"}. A person looks at the image beside the typed value. Nothing is overwritten.`,
     evidence: ev,
     tasks: [
       {

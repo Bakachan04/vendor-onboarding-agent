@@ -436,3 +436,31 @@ Build: one org, so pooling is designed, not built. `org_id` everywhere, pooled v
 
 **Interview line.** "A document can't talk its way past this: hidden text is found by what it does to the pixels, the extractor never reads it, and text addressed to a reviewer is the fraud signal — the AI never gets a vote anyway."
 
+
+## 17. A vendor with no individual sponsor: allowed, never auto-approved
+
+**The question.** Every invite named an employee sponsor. What if nobody will take responsibility for a vendor — does it never get onboarded?
+
+**Choice.** The invite form has "No individual sponsor (sourced by procurement)". The reason is still required (what the vendor is for). Such a vendor runs every check as normal, but a clean run ends **Approved — awaiting sign-off** with a signoff task, even with auto-approval on. A person approves it from the submission page; the approval, the vendor-master row and the emails follow from that click.
+
+**Why not keep the sponsor mandatory.** Real cases exist with no single owner: procurement runs an RFQ and picks the winner, or a need is shared across teams. Forcing a name would make people type someone else's, and the control turns into a formality.
+
+**Why not just drop the field.** The sponsor is the first control against fake vendors: an insider vouches that the business is real and needed. "Nobody will vouch for this" is itself a signal, so the vouch isn't removed, it's replaced by a named person's sign-off, recorded in the audit trail. Bank changes are unaffected (the vendor is already in the master).
+
+**Interview line.** "No sponsor doesn't block the vendor; it removes the automation's right to approve it."
+
+## 18. Production wording
+
+The console and the vendor portal no longer mention the build plan, "demo" or stubs. Every stage reports a real check: Intake confirms the receipt is in the outbox, Communication lists what the decision queued. The `/assumptions` page is gone (SPEC.md §1 keeps them). The vendor's confirmation page links to the live run only when the visitor is signed in to the console. The "these are test documents" checkbox is gone; the sample-org mail redirect (orgs.is_demo → MAIL_REDIRECT_TO) stays, because sample addresses may belong to real companies.
+
+## 19. Who gets an email: samples to the review inbox, a tester's own address to the tester
+
+**Before:** every email went to MAIL_REDIRECT_TO, so a tester who typed their own address in an invite never saw the mail.
+
+**Now:** the sender decides per message.
+- **Redirected** (intended recipient in the subject): a sample submission's mail; every internal message to procurement; anything addressed to a sample vendor or a seeded vendor-master contact, matched by exact address or by company domain (free-mail domains only by exact address); and reserved domains that can't receive mail (example.com, .example, .test, .invalid, .localhost).
+- **Direct:** everything else, i.e. an address a person typed for their own submission.
+
+**Why the domain check.** Sample and seeded vendors use realistic domains (brightprint.in, acmepack.in) that may belong to real companies. A tester who retypes one by hand creates a non-sample submission; without the check the app would email a stranger.
+
+**Risk accepted.** Mail now goes from the configured Gmail account to addresses we don't control. Invites and bank changes sit behind the passcode, so only people given it can trigger mail, and Gmail's daily limit (~500) caps the damage.
